@@ -78,21 +78,6 @@ endif()
 #     target_include_directories(payload-entry PRIVATE ${OBSW_INCLUDE_DIRS})
 # endif()
 #
-# sbs_declare_target(payload-entry-roccaraso stm32f767zi_orion_biscotto
-#     src/Payload/payload-entry.cpp
-#     ${PAYLOAD_COMPUTER}
-#     DEFS ROCCARASO)
-# if(TARGET payload-entry-roccaraso)
-#     target_include_directories(payload-entry-roccaraso PRIVATE ${OBSW_INCLUDE_DIRS})
-# endif()
-#
-# sbs_declare_target(payload-entry-euroc stm32f767zi_orion_biscotto
-#     src/Payload/payload-entry.cpp
-#     ${PAYLOAD_COMPUTER}
-#     DEFS EUROC)
-# if(TARGET payload-entry-euroc)
-#     target_include_directories(payload-entry-euroc PRIVATE ${OBSW_INCLUDE_DIRS})
-# endif()
 
 sbs_declare_target(motor-entry stm32f767zi_hydra_engine
     src/Motor/motor-entry.cpp
@@ -108,27 +93,12 @@ if(TARGET motor-valve-check-entry)
     target_include_directories(motor-valve-check-entry PRIVATE ${OBSW_INCLUDE_DIRS})
 endif()
 
-
 sbs_declare_target(pitot-entry stm32f767zi_pitot
     src/Pitot/pitot-entry.cpp
     ${PITOT_COMPUTER})
 if(TARGET pitot-entry)
     target_include_directories(pitot-entry PRIVATE ${OBSW_INCLUDE_DIRS})
 endif()
-
-#sbs_declare_target(rig-v2-entry stm32f767zi_rig_v2
-#    src/RIGv2/rig-v2-entry.cpp
-#    ${RIG_V2_COMPUTER})
-#if(TARGET rig-v2-entry)
-#    target_include_directories(rig-v2-entry PRIVATE ${OBSW_INCLUDE_DIRS})
-#endif()
-
-#sbs_declare_target(rig-v2-adc-test stm32f767zi_rig_v2
-#    src/RIGv2/rig-v2-adc-test.cpp
-#    ${RIG_V2_COMPUTER})
-#if(TARGET rig-v2-adc-test)
-#    target_include_directories(rig-v2-adc-test PRIVATE ${OBSW_INCLUDE_DIRS})
-#endif()
 
 sbs_declare_target(rig-v3-entry stm32f767zi_rig_v3
     src/RIGv3/rig-v3-entry.cpp
@@ -142,13 +112,6 @@ sbs_declare_target(rig-v3-adc-test stm32f767zi_rig_v3
     ${RIG_V3_COMPUTER})
 if(TARGET rig-v3-adc-test)
     target_include_directories(rig-v3-adc-test PRIVATE ${OBSW_INCLUDE_DIRS})
-endif()
-
-sbs_declare_target(con_rig-entry stm32f429zi_con_rig
-    src/ConRIG/con_rig-entry.cpp
-    ${CON_RIG_COMPUTER})
-if(TARGET con_rig-entry)
-    target_include_directories(con_rig-entry PRIVATE ${OBSW_INCLUDE_DIRS})
 endif()
 
 sbs_declare_target(conrig-v2-entry stm32f767zi_conrig_v2

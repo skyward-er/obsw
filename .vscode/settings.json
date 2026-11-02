@@ -1,7 +1,8 @@
 {
     "cmake.parallelJobs": 1,
-    "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json",
-    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+    "cmake.configureOnOpen": false,
+    "cmake.configureOnEdit": false,
+    "cmake.automaticReconfigure": false,
     "files.associations": {
         "**/miosix-kernel/**": "c",
         "sstream": "cpp",
