@@ -37,11 +37,11 @@ namespace CanConfig
 
 /* linter off */ using namespace std::chrono;
 
-constexpr uint32_t BAUD_RATE = 250 * 1000;
-constexpr float SAMPLE_POINT = 87.5f / 100.0f;
+// constexpr uint32_t BAUD_RATE = 250 * 1000;
+// constexpr float SAMPLE_POINT = 87.5f / 100.0f;
 
-constexpr Boardcore::Canbus::CanbusDriver::AutoBitTiming BIT_TIMING = {
-    .baudRate = BAUD_RATE, .samplePoint = SAMPLE_POINT};
+constexpr Boardcore::Canbus::CanbusDriver::BitTiming BIT_TIMING{
+    .BRP = 11, .BS1 = 15, .BS2 = 2, .SJW = 2};
 
 constexpr Boardcore::Canbus::CanbusDriver::CanbusConfig CONFIG;
 
