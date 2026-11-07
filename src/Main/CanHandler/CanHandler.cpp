@@ -206,9 +206,10 @@ void CanHandler::handleMessage(const Canbus::CanMessage& msg)
 void CanHandler::handleEvent(const Canbus::CanMessage& msg)
 {
     sdLogger.log(CanEvent{TimestampTimer::getTimestamp(), msg.getSource(),
-                          msg.getDestination(), msg.getSecondaryType()});
+                          msg.getDestination(),
+                          static_cast<uint8_t>(msg.payload[0] & 0xFF)});
 
-    Events event = canEventToEvent(msg.payload[0] & 0xFF);
+    Events event = canEventToEvent(static_cast<uint8_t>(msg.payload[0] & 0xFF));
 
     if (event != LAST_EVENT)
     {

@@ -301,10 +301,11 @@ void CanHandler::handleMessage(const Canbus::CanMessage& msg)
 void CanHandler::handleEvent(const Canbus::CanMessage& msg)
 {
     sdLogger.log(CanEvent{TimestampTimer::getTimestamp(), msg.getSource(),
-                          msg.getDestination(), msg.getSecondaryType()});
+                          msg.getDestination(),
+                          static_cast<uint8_t>(msg.payload[0] & 0xFF)});
 
     // Dispatch the event, so that the logger can log it
-    Events event = canEventToEvent(msg.getSecondaryType());
+    Events event = canEventToEvent(static_cast<uint8_t>(msg.payload[0] & 0xFF));
     if (event != LAST_EVENT)
     {
         EventBroker::getInstance().post(event, TOPIC_CAN);
