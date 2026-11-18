@@ -246,7 +246,7 @@ void CanHandler::handleEvent(const Boardcore::Canbus::CanMessage& msg)
         .timestamp = TimestampTimer::getTimestamp(),
         .source    = msg.getSource(),
         .target    = msg.getDestination(),
-        .event     = msg.getSecondaryType(),
+        .event     = static_cast<uint8_t>(msg.payload[0] & 0xFF),
     };
     Logger::getInstance().log(canEvent);
 

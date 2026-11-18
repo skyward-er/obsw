@@ -114,12 +114,12 @@ bool CanHandler::start()
             auto logStats = Logger::getInstance().getStats();
             auto state    = getModule<FlightModeManager>()->getState();
             auto status   = DeviceStatus{
-                  .timestamp = TimestampTimer::getTimestamp(),
-                  .logNumber = static_cast<int16_t>(logStats.logNumber),
-                  .state     = static_cast<uint8_t>(state),
-                  .armed     = state == FlightModeManagerState::ARMED,
-                  .hil       = PersistentVars::getHilMode(),
-                  .logGood   = logStats.lastWriteError == 0,
+                .timestamp = TimestampTimer::getTimestamp(),
+                .logNumber = static_cast<int16_t>(logStats.logNumber),
+                .state     = static_cast<uint8_t>(state),
+                .armed     = state == FlightModeManagerState::ARMED,
+                .hil       = PersistentVars::getHilMode(),
+                .logGood   = logStats.lastWriteError == 0,
             };
 
             protocol->enqueueData(static_cast<uint8_t>(Priority::MEDIUM),
@@ -249,7 +249,7 @@ void CanHandler::handleEvent(const Boardcore::Canbus::CanMessage& msg)
         .timestamp = TimestampTimer::getTimestamp(),
         .source    = msg.getSource(),
         .target    = msg.getDestination(),
-        .event     = msg.getSecondaryType(),
+        .event     = static_cast<uint8_t>(msg.payload[0] & 0xFF),
     };
     Logger::getInstance().log(canEvent);
 
