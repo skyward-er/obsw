@@ -99,6 +99,25 @@ bool CanHandler::start()
     result = scheduler.addTask(
         [this]()
         {
+            auto driverStats      = driver.getStats();
+            driverStats.timestamp = TimestampTimer::getTimestamp();
+            sdLogger.log(driverStats);
+
+            auto protocolStats      = protocol.getStats();
+            protocolStats.timestamp = TimestampTimer::getTimestamp();
+            sdLogger.log(protocolStats);
+        },
+        CanConfig::STATUS_SEND_PERIOD);
+
+    if (result == 0)
+    {
+        LOG_ERR(logger, "Failed to add CAN stats task");
+        return false;
+    }
+
+    result = scheduler.addTask(
+        [this]()
+        {
             Sensors* sensors = getModule<Sensors>();
 
             protocol.enqueueData(

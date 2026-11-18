@@ -86,7 +86,7 @@
         {
             "name": "stm32f767zi_rig_v3",
             "cStandard": "c11",
-            "cppStandard": "c++14",
+            "cppStandard": "c++23",
             "compilerPath": "/opt/arm-miosix-eabi/bin/arm-miosix-eabi-g++",
             "defines": [
                 "${defaultDefines}",
@@ -106,7 +106,7 @@
         {
             "name": "stm32f767zi_conrig_v2",
             "cStandard": "c11",
-            "cppStandard": "c++14",
+            "cppStandard": "c++23",
             "compilerPath": "/opt/arm-miosix-eabi/bin/arm-miosix-eabi-g++",
             "defines": [
                 "${defaultDefines}",
@@ -265,7 +265,7 @@
         {
             "name": "stm32f767zi_pitot",
             "cStandard": "c11",
-            "cppStandard": "c++14",
+            "cppStandard": "c++23",
             "compilerPath": "/opt/arm-miosix-eabi/bin/arm-miosix-eabi-g++",
             "defines": [
                 "${defaultDefines}",
