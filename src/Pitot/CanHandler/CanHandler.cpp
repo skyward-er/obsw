@@ -109,7 +109,7 @@ bool CanHandler::start()
     auto statusTask = scheduler.addTask(
         [this]
         {
-            auto logStats = Logger::getInstance().getStats();
+            auto logStats = sdLogger.getStats();
 
             auto status = DeviceStatus{
                 .timestamp = TimestampTimer::getTimestamp(),
@@ -132,6 +132,25 @@ bool CanHandler::start()
     if (statusTask == 0)
     {
         LOG_ERR(logger, "Failed to add periodic status task");
+        return false;
+    }
+
+    auto statsTask = scheduler.addTask(
+        [this]()
+        {
+            auto driverStats      = driver->getStats();
+            driverStats.timestamp = TimestampTimer::getTimestamp();
+            sdLogger.log(driverStats);
+
+            auto protocolStats      = protocol->getStats();
+            protocolStats.timestamp = TimestampTimer::getTimestamp();
+            sdLogger.log(protocolStats);
+        },
+        STATUS_SEND_PERIOD);
+
+    if (statsTask == 0)
+    {
+        LOG_ERR(logger, "Failed to add CAN stats task");
         return false;
     }
 
@@ -207,7 +226,7 @@ void CanHandler::sendEvent(EventId event)
         .target    = static_cast<uint8_t>(Board::BROADCAST),
         .event     = static_cast<uint8_t>(event),
     };
-    Logger::getInstance().log(data);
+    sdLogger.log(data);
 }
 
 CanStatus CanHandler::getCanStatus()
@@ -248,7 +267,7 @@ void CanHandler::handleEvent(const Boardcore::Canbus::CanMessage& msg)
         .target    = msg.getDestination(),
         .event     = static_cast<uint8_t>(msg.payload[0] & 0xFF),
     };
-    Logger::getInstance().log(canEvent);
+    sdLogger.log(canEvent);
 
     auto event = canEventToEvent(canEvent.event);
     if (event == LAST_EVENT)
@@ -271,6 +290,7 @@ void CanHandler::handleStatus(const CanMessage& msg)
             status.mainLastStatus = miosix::getTime();
             status.mainState      = deviceStatus.state;
             status.mainArmed      = deviceStatus.armed;
+            sdLogger.log(deviceStatus);
             break;
         }
 
@@ -279,6 +299,7 @@ void CanHandler::handleStatus(const CanMessage& msg)
             status.rigLastStatus = miosix::getTime();
             status.rigState      = deviceStatus.state;
             status.rigArmed      = deviceStatus.armed;
+            sdLogger.log(deviceStatus);
             break;
         }
 
@@ -290,6 +311,7 @@ void CanHandler::handleStatus(const CanMessage& msg)
             status.motorLogNumber = deviceStatus.logNumber;
             status.motorLogGood   = deviceStatus.logGood;
             status.motorHil       = deviceStatus.hil;
+            sdLogger.log(deviceStatus);
             break;
         }
 

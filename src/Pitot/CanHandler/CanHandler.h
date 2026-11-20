@@ -83,6 +83,7 @@ private:
     std::atomic<bool> started{false};
 
     Boardcore::PrintLogger logger = Boardcore::Logging::getLogger("CanHandler");
+    Boardcore::Logger& sdLogger   = Boardcore::Logger::getInstance();
 };
 
 }  // namespace Pitot
