@@ -47,7 +47,7 @@ constexpr Boardcore::Canbus::CanbusDriver::CanbusConfig CONFIG;
 
 constexpr auto CAN_SYNC_TIMEOUT = 5s;
 // Timeout after which a board is considered disconnected
-constexpr auto STATUS_TIMEOUT = 2s;
+constexpr auto STATUS_TIMEOUT = 3s;
 // Period at which the status message is sent
 constexpr auto STATUS_SEND_PERIOD = 1s;
 

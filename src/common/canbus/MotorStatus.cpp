@@ -43,9 +43,6 @@ void MotorStatus::handleCanMessage(const Canbus::CanMessage& msg)
 
     miosix::Lock<miosix::FastMutex> lock(mutex);
 
-    // Any message proves that the motor board is alive
-    lastStatus = Clock::now();
-
     switch (type)
     {
         case CanConfig::PrimaryType::SENSORS:
@@ -56,6 +53,7 @@ void MotorStatus::handleCanMessage(const Canbus::CanMessage& msg)
 
         case CanConfig::PrimaryType::STATUS:
         {
+            lastStatus  = Clock::now();
             data.device = deviceStatusFromCanMessage(msg);
             break;
         }
