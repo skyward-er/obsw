@@ -36,7 +36,7 @@ class Sensors;
 class CanHandler;
 
 class ValveSequenceController
-    : public Boardcore::EventHandler,
+    : public Boardcore::EventHandler<>,
       public Boardcore::InjectableWithDeps<Actuators, Sensors, CanHandler>
 {
 public:
