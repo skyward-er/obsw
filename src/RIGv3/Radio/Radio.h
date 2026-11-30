@@ -44,6 +44,8 @@
 #include <utils/DependencyManager/DependencyManager.h>
 #include <utils/collections/CircularBuffer.h>
 
+#include "mavlink_lib/hydra/mavlink.h"
+
 namespace RIGv3
 {
 using MavDriver = Boardcore::MavlinkDriver<Boardcore::SX1278Lora::MTU,
@@ -103,6 +105,8 @@ private:
 
     bool enqueueSystemTm(uint8_t tmId, uint8_t requestId);
     bool enqueueSensorTm(uint8_t tmId, uint8_t requestId);
+
+    void enqueueIgnitionAck(IgnitionNackReason reason);
 
     void saveRegistry(const mavlink_message_t& msg);
 
