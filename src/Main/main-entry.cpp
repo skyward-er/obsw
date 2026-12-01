@@ -43,6 +43,7 @@
 #include <Main/StateMachines/ZVKController/ZVKController.h>
 #include <Main/StatsRecorder/StatsRecorder.h>
 #include <common/canbus/MotorStatus.h>
+#include <diagnostic/CpuMeter/CpuMeter.h>
 #include <events/EventBroker.h>
 #include <events/EventData.h>
 #include <events/utils/EventSniffer.h>
@@ -388,9 +389,25 @@ int main()
     bool ledValue      = false;
     auto& gpioExpander = expander->getExpander();
 
+    int count = 0;
+
     while (true)
     {
         sdLogger.log(sdLogger.getStats());
+
+        if (count % 4 == 0)
+        {
+            CpuMeterData cpuStats = CpuMeter::getCpuStats();
+
+            printf(
+                "CPU Load: %.2f%% (min: %.2f%%, max: %.2f%%, stdDev: %.2f%%, "
+                "samples: %ld)\n",
+                cpuStats.mean, cpuStats.minValue, cpuStats.maxValue,
+                cpuStats.stdDev, cpuStats.nSamples);
+
+            CpuMeter::resetCpuStats();
+        }
+        count++;
 
         // Toggle LED
         gpioExpander.setPinValue(Main::Config::ExternalPin::LED_0.getPort(),

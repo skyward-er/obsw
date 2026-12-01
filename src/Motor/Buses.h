@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include <drivers/spi/SPIBus.h>
+#include <drivers/spi/SPIDriver.h>
 #include <drivers/usart/USART.h>
 #include <utils/DependencyManager/DependencyManager.h>
 
@@ -32,16 +32,40 @@ namespace Motor
 class Buses : public Boardcore::Injectable
 {
 public:
-    Buses() {}
+    Buses() : spi3(makeSPI(SPI3)), spi4(makeSPI(SPI4)) {}
 
-    Boardcore::SPIBus& getADC1() { return spi3; }
-    Boardcore::SPIBus& getADC2() { return spi4; }
+    Boardcore::SPIBusInterface& getADC1() { return *spi3; }
+    Boardcore::SPIBusInterface& getADC2() { return *spi4; }
 
     Boardcore::USART& getHILUart() { return usart4; }
 
 private:
-    Boardcore::SPIBus spi3{SPI3};
-    Boardcore::SPIBus spi4{SPI4};
+    std::unique_ptr<Boardcore::SPIBusInterface> makeSPI(SPI_TypeDef* spi)
+    {
+        using namespace Boardcore;
+        using namespace std::chrono;
+
+        auto& dma = DMADriver::instance();
+
+        auto txStream =
+            dma.acquireStreamForPeripheral(SPI::getSPItxDMAPeripheral(spi), 1s);
+        auto rxStream =
+            dma.acquireStreamForPeripheral(SPI::getSPIrxDMAPeripheral(spi), 1s);
+
+        if (!txStream.isValid() || !rxStream.isValid())
+        {
+            TRACE("Using CPU for SPI%d, streams unavailable: TX: %d, RX: %d\n",
+                  SPI::getSPInum(spi), txStream.isValid(), rxStream.isValid());
+            return std::make_unique<Boardcore::SPIBus>(spi);
+        }
+
+        TRACE("Using DMA for SPI%d\n", SPI::getSPInum(spi));
+        return std::make_unique<Boardcore::SPIBusDMA>(spi, std::move(txStream),
+                                                      std::move(rxStream));
+    }
+
+    std::unique_ptr<Boardcore::SPIBusInterface> spi3;
+    std::unique_ptr<Boardcore::SPIBusInterface> spi4;
 
     Boardcore::USART usart4{UART4, 230400, 1024};
 };

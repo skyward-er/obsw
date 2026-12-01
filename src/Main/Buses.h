@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include <drivers/spi/SPIBus.h>
+#include <drivers/spi/SPIDriver.h>
 #include <drivers/usart/USART.h>
 #include <interfaces-impl/hwmapping.h>
 #include <utils/DependencyManager/DependencyManager.h>
@@ -33,31 +33,59 @@ namespace Main
 class Buses : public Boardcore::Injectable
 {
 public:
-    Buses() {}
+    Buses()
+        : spi6(makeSPI(SPI6)), spi1(makeSPI(SPI1)), spi3(makeSPI(SPI3)),
+          spi2(makeSPI(SPI2)), spi4(makeSPI(SPI4))
+    {
+    }
 
-    Boardcore::SPIBus& getAS5047DLeft() { return spi1; }
-    Boardcore::SPIBus& getAS5047DRight() { return spi1; }
-    Boardcore::SPIBus& getLIS2MDLRcs() { return spi1; }
-    Boardcore::SPIBus& getLPS22DF() { return spi1; }
-    Boardcore::SPIBus& getH3LIS331DL() { return spi1; }
-    Boardcore::SPIBus& getExpander() { return spi2; }
-    Boardcore::SPIBus& getVN100() { return spi3; }
-    Boardcore::SPIBus& getUBXGps() { return spi3; }
-    Boardcore::SPIBus& getLIS2MDLInt() { return spi3; }
-    Boardcore::SPIBus& getLSM6DSRX() { return spi3; }
-    Boardcore::SPIBus& getADS131M08() { return spi4; }
-    Boardcore::SPIBus& getND015A() { return spi4; }
-    Boardcore::SPIBus& getAS5047DABK() { return spi4; }
-    Boardcore::SPIBus& getRadio() { return spi6; }
+    Boardcore::SPIBusInterface& getAS5047DLeft() { return *spi1; }
+    Boardcore::SPIBusInterface& getAS5047DRight() { return *spi1; }
+    Boardcore::SPIBusInterface& getLIS2MDLRcs() { return *spi1; }
+    Boardcore::SPIBusInterface& getLPS22DF() { return *spi1; }
+    Boardcore::SPIBusInterface& getH3LIS331DL() { return *spi1; }
+    Boardcore::SPIBusInterface& getExpander() { return *spi2; }
+    Boardcore::SPIBusInterface& getVN100() { return *spi3; }
+    Boardcore::SPIBusInterface& getUBXGps() { return *spi3; }
+    Boardcore::SPIBusInterface& getLIS2MDLInt() { return *spi3; }
+    Boardcore::SPIBusInterface& getLSM6DSRX() { return *spi3; }
+    Boardcore::SPIBusInterface& getADS131M08() { return *spi4; }
+    Boardcore::SPIBusInterface& getND015A() { return *spi4; }
+    Boardcore::SPIBusInterface& getAS5047DABK() { return *spi4; }
+    Boardcore::SPIBusInterface& getRadio() { return *spi6; }
 
     Boardcore::USART& getHILUart() { return usart4; }
 
 private:
-    Boardcore::SPIBus spi1{SPI1};
-    Boardcore::SPIBus spi2{SPI2};
-    Boardcore::SPIBus spi3{SPI3};
-    Boardcore::SPIBus spi4{SPI4};
-    Boardcore::SPIBus spi6{SPI6};
+    std::unique_ptr<Boardcore::SPIBusInterface> makeSPI(SPI_TypeDef* spi)
+    {
+        using namespace Boardcore;
+        using namespace std::chrono;
+
+        auto& dma = DMADriver::instance();
+
+        auto txStream =
+            dma.acquireStreamForPeripheral(SPI::getSPItxDMAPeripheral(spi), 1s);
+        auto rxStream =
+            dma.acquireStreamForPeripheral(SPI::getSPIrxDMAPeripheral(spi), 1s);
+
+        if (!txStream.isValid() || !rxStream.isValid())
+        {
+            TRACE("Using CPU for SPI%d, streams unavailable: TX: %d, RX: %d\n",
+                  SPI::getSPInum(spi), txStream.isValid(), rxStream.isValid());
+            return std::make_unique<Boardcore::SPIBus>(spi);
+        }
+
+        TRACE("Using DMA for SPI%d\n", SPI::getSPInum(spi));
+        return std::make_unique<Boardcore::SPIBusDMA>(spi, std::move(txStream),
+                                                      std::move(rxStream));
+    }
+
+    std::unique_ptr<Boardcore::SPIBusInterface> spi6;
+    std::unique_ptr<Boardcore::SPIBusInterface> spi1;
+    std::unique_ptr<Boardcore::SPIBusInterface> spi3;
+    std::unique_ptr<Boardcore::SPIBusInterface> spi2;
+    std::unique_ptr<Boardcore::SPIBusInterface> spi4;
 
     Boardcore::USART usart4{UART4, 230400, 1024};
 };
