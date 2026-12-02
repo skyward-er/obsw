@@ -1133,6 +1133,20 @@ bool Radio::enqueueSystemTm(uint8_t tmId, uint8_t requestId)
             return true;
         }
 
+        case MAV_RIG_COMMIT_ID:
+        {
+            mavlink_message_t msg;
+            mavlink_rig_hash_tm_t tm;
+            tm.obsw_commit      = RIGv3::Config::Version::OBSW_COMMIT;
+            tm.boardcore_commit = RIGv3::Config::Version::BOARDCORE_COMMIT;
+            tm.mavlink_commit   = RIGv3::Config::Version::MAVLINK_COMMIT;
+
+            mavlink_msg_rig_hash_tm_encode(Config::Radio::MAV_SYSTEM_ID,
+                                           requestId, &msg, &tm);
+            enqueueMessage(msg);
+            return true;
+        }
+
         default:
         {
             return false;
@@ -1353,19 +1367,6 @@ bool Radio::enqueueSensorTm(uint8_t tmId, uint8_t requestId)
             return true;
         }
 
-        case MAV_RIG_COMMIT_ID:
-        {
-            mavlink_message_t msg;
-            mavlink_rig_hash_tm_t tm;
-            tm.obsw_commit      = RIGv3::Config::Version::OBSW_COMMIT;
-            tm.boardcore_commit = RIGv3::Config::Version::BOARDCORE_COMMIT;
-            tm.mavlink_commit   = RIGv3::Config::Version::MAVLINK_COMMIT;
-
-            mavlink_msg_rig_hash_tm_encode(Config::Radio::MAV_SYSTEM_ID,
-                                           requestId, &msg, &tm);
-            enqueueMessage(msg);
-            return true;
-        }
         default:
         {
             return false;
