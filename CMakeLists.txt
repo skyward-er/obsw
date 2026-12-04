@@ -108,6 +108,11 @@ if(TARGET motor-valve-check-entry)
     target_include_directories(motor-valve-check-entry PRIVATE ${OBSW_INCLUDE_DIRS})
 endif()
 
+sbs_declare_target(sensor-level stm32f767zi_hydra_engine src/Motor/sensor-level.cpp
+    ${MOTOR_SOURCES})
+if(TARGET sensor-level)
+    target_include_directories(sensor-level PRIVATE ${OBSW_INCLUDE_DIRS})
+endif()
 
 sbs_declare_target(pitot-entry stm32f767zi_pitot
     src/Pitot/pitot-entry.cpp
