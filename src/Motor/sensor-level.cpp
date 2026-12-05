@@ -76,9 +76,9 @@ typedef miosix::Gpio<GPIOB_BASE, 7> sda;
 
 int main()
 {
-    sck::mode(miosix::Mode::ALTERNATE_OD_PULL_UP);
+    sck::mode(miosix::Mode::ALTERNATE_OD);
     sck::alternateFunction(4);  // I2C1_SCL
-    sda::mode(miosix::Mode::ALTERNATE_OD_PULL_UP);
+    sda::mode(miosix::Mode::ALTERNATE_OD);
     sda::alternateFunction(4);  // I2C1_SDA
 
     ledOff();
@@ -90,31 +90,13 @@ int main()
     Buses* buses              = new Buses();
     BoardScheduler* scheduler = new BoardScheduler();
 
-    Sensors* sensors             = nullptr;
-    auto actuators               = new Actuators();
-    auto eregOx                  = new EregControllerOx();
-    auto eregFuel                = new EregControllerFuel();
-    auto registry                = new Registry();
-    auto firingSequenceHSM       = new FiringSequenceHSM();
-    auto meaController           = new MEAController();
-    auto canHandler              = new CanHandler();
-    auto valveSequenceController = new ValveSequenceController();
-    auto& sdLogger               = Logger::getInstance();
+    auto registry = new Registry();
 
-    sensors = new Sensors();
+    auto& sdLogger = Logger::getInstance();
 
-    initResult &=
-        manager.insert<Buses>(buses) &&
-        manager.insert<BoardScheduler>(scheduler) &&
-        manager.insert<Registry>(registry) &&
-        manager.insert<Sensors>(sensors) &&
-        manager.insert<Actuators>(actuators) &&
-        manager.insert<EregControllerOx>(eregOx) &&
-        manager.insert<EregControllerFuel>(eregFuel) &&
-        manager.insert<FiringSequenceHSM>(firingSequenceHSM) &&
-        manager.insert<MEAController>(meaController) &&
-        manager.insert<ValveSequenceController>(valveSequenceController) &&
-        manager.insert<CanHandler>(canHandler) && manager.inject();
+    initResult &= manager.insert<Buses>(buses) &&
+                  manager.insert<BoardScheduler>(scheduler) &&
+                  manager.insert<Registry>(registry) && manager.inject();
 
     if (!initResult)
     {
@@ -165,32 +147,6 @@ int main()
         setStatus(StatusBit::SCHEDULER);
     }
 
-    std::cout << "Starting Actuators" << std::endl;
-    led2On();
-    if (!actuators->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start Actuators ***" << std::endl;
-    }
-    else
-    {
-        led2Off();
-        setStatus(StatusBit::ACTUATORS);
-    }
-
-    std::cout << "Starting CanHandler" << std::endl;
-    led3On();
-    if (!canHandler->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start CanHandler ***" << std::endl;
-    }
-    else
-    {
-        led3Off();
-        setStatus(StatusBit::CAN_HANDLER);
-    }
-
     std::cout << "Starting Registry" << std::endl;
     if (!registry->start())
     {
@@ -204,56 +160,6 @@ int main()
         std::cout << "* Warning: could not load a saved registry *"
                   << std::endl;
 
-    std::cout << "Starting FiringSequenceHSM" << std::endl;
-    if (!firingSequenceHSM->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start FiringSequenceHSM ***" << std::endl;
-    }
-
-    std::cout << "Starting eregControllerOX" << std::endl;
-    if (!eregOx->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start eregControllerOx ***" << std::endl;
-    }
-
-    std::cout << "Starting eregControllerFuel" << std::endl;
-    if (!eregFuel->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start eregControllerFuel ***" << std::endl;
-    }
-
-    std::cout << "Starting MEAController" << std::endl;
-    if (!meaController->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start MEAController ***" << std::endl;
-    }
-
-    std::cout << "Starting ValveSequenceController" << std::endl;
-    if (!valveSequenceController->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start ValveSequenceController ***"
-                  << std::endl;
-    }
-
-    std::cout << "Starting Sensors" << std::endl;
-    led1On();
-    if (!sensors->start())
-    {
-        initResult = false;
-        std::cerr << "*** Failed to start Sensors ***" << std::endl;
-    }
-    else
-    {
-        std::cout << "\tCalibrating sensors" << std::endl;
-        sensors->calibrate();
-        led1Off();
-        setStatus(StatusBit::SENSORS);
-    }
     if (initResult)
     {
         // canHandler->setInitStatus(statusFlags);
@@ -266,43 +172,14 @@ int main()
         std::cerr << "*** Init failure ***" << std::endl;
     }
 
-    std::cout << "Sensor status:" << std::endl;
-    for (auto info : sensors->getSensorInfos())
-    {
-        // The period being 0 means the sensor is disabled
-        auto statusStr = info.period == 0ns   ? "Disabled"
-                         : info.isInitialized ? "Ok"
-                                              : "Error";
-
-        std::cout << "\t" << std::setw(24) << std::left << info.id << " "
-                  << statusStr << std::endl;
-    }
-
-    std::cout << "Battery voltage: " << std::fixed << std::setprecision(2)
-              << sensors->getBatteryVoltage().voltage << " V" << std::endl;
-
-    std::cout << "Servo Current Consumption : " << std::fixed
-              << std::setprecision(2)
-              << sensors->getServoCurrentConsumption().current << " A"
-              << std::endl;
-    std::cout << "Igniter Current Consumption : " << std::fixed
-              << std::setprecision(2)
-              << sensors->getIgniterCurrentConsumption().current << " A"
-              << std::endl;
-
-    std::cout << "Solenoid Current Consumption : " << std::fixed
-              << std::setprecision(2)
-              << sensors->getSolenoidCurrentConsumption().current << " A"
-              << std::endl;
-
     // From here on main thread will do non-critical stuff, set lowest priority
     Thread::setPriority(BoardScheduler::Priority::LOW);
 
     // Create an instance of I2C Bus Interface
     Boardcore::I2C bus(I2C1, sck::getPin(), sda::getPin());
     Boardcore::I2CDriver::I2CSlaveConfig FDC2214RGHRConfig{
-        0b0010'1010, Boardcore::I2CDriver::Addressing::BIT7,
-        Boardcore::I2CDriver::Speed::MAX_SPEED};
+        0x2A, Boardcore::I2CDriver::Addressing::BIT7,
+        Boardcore::I2CDriver::Speed::STANDARD, true};
 
     Boardcore::FDC2214RGHR capacitySensor(bus, FDC2214RGHRConfig, {});
 
@@ -334,8 +211,8 @@ int main()
         // gpios::debugLedRed::value() ? gpios::debugLedRed::low()
         //                             : gpios::debugLedRed::high();
         data = capacitySensor.getLastSample();
-        std::cout << data.capacityChannel[0];
-
+        std::cout << data.capacityChannel[0] << std::endl;
+        capacitySensor.sample();
         Thread::sleep(500);
     }
 
