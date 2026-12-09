@@ -63,6 +63,26 @@ constexpr uint8_t IGNITER_CONFIRMATION_SAMPLES     = 5;
 constexpr float PILOT_FLAME_PRESSURE_THRESHOLD     = 6.0f;  // bar
 constexpr uint8_t PILOT_FLAME_CONFIRMATION_SAMPLES = 15;
 
+#ifdef SFT_FIRING_SEQUENCES
+struct SftSequence
+{
+    milliseconds oxTime;    ///< IGN OX opening time
+    milliseconds fuelTime;  ///< IGN FUEL opening time
+    bool purge;      ///< Whether to run the IGN OX purge after each ignition
+    uint8_t cycles;  ///< Number of ignition (and purge) cycles
+};
+
+constexpr auto SFT_FUEL_DELAY     = 100ms;
+constexpr auto SFT_SPARK_TIME     = 500ms;
+constexpr auto SFT_PURGE_DELAY    = 3000ms;
+constexpr auto SFT_PURGE_OX_TIME  = 1500ms;
+constexpr auto SFT_PURGE_COOLDOWN = 3000ms;
+
+constexpr SftSequence SFT_SEQUENCE_1{2000ms, 1900ms, false, 1};
+constexpr SftSequence SFT_SEQUENCE_2{1500ms, 1400ms, true, 10};
+
+#endif
+
 }  // namespace FiringSequence
 }  // namespace Config
 }  // namespace RIGv3

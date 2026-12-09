@@ -318,6 +318,18 @@ State GroundModeManager::state_armed(const Event& event)
 
         case MOTOR_IGNITION:
         {
+#ifdef SFT_FIRING_SEQUENCES
+            // The SFT sequences run only on the RIG, if the motor is detected,
+            // immediately stop.
+            if (getModule<MotorStatus>()->connected())
+            {
+                LOG_ERR(logger, "Motor board connected, SFT ignition refused");
+                return HANDLED;
+            }
+
+            EventBroker::getInstance().post(FIRING_SEQUENCE_START,
+                                            TOPIC_FIRING_SEQUENCE);
+#else
             // If the motor is connected do not interfere with the firing
             // sequence
             if (getModule<MotorStatus>()->connected())
@@ -330,7 +342,7 @@ State GroundModeManager::state_armed(const Event& event)
                 EventBroker::getInstance().post(FIRING_SEQUENCE_START,
                                                 TOPIC_FIRING_SEQUENCE);
             }
-
+#endif
             return transition(&GroundModeManager::state_firing);
         }
 

@@ -138,6 +138,29 @@ bool FiringSequenceHSM::start()
 
 FiringSequenceState FiringSequenceHSM::getState() { return state; }
 
+#ifdef SFT_FIRING_SEQUENCES
+bool FiringSequenceHSM::setSftSequence(uint8_t sequence)
+{
+    if (state != FiringSequenceState::READY)
+    {
+        LOG_ERR(logger, "SFT sequence can be changed only in READY");
+        return false;
+    }
+
+    if (sequence != 1 && sequence != 2)
+    {
+        LOG_ERR(logger, "Invalid SFT sequence requested");
+        return false;
+    }
+
+    sftSequence = sequence;
+    LOG_INFO(logger, "SFT sequence {} selected", sequence);
+    return true;
+}
+
+uint8_t FiringSequenceHSM::getSftSequence() { return sftSequence; }
+#endif
+
 void FiringSequenceHSM::checkIgniterPressure()
 {
     if (state == FiringSequenceState::IGNITER_WAIT)
@@ -237,7 +260,15 @@ State FiringSequenceHSM::state_ready(const Event& event)
                 return HANDLED;
             } */
 
+#ifdef SFT_FIRING_SEQUENCES
+            activeSftSequence = sftSequence == 2
+                                    ? Config::FiringSequence::SFT_SEQUENCE_2
+                                    : Config::FiringSequence::SFT_SEQUENCE_1;
+            sftCycle          = 0;
+            return transition(&FiringSequenceHSM::state_sft_ignition);
+#else
             return transition(&FiringSequenceHSM::state_igniter);
+#endif
         }
 
         case CAN_PURGE_OX:
@@ -734,12 +765,232 @@ State FiringSequenceHSM::state_ended(const Event& event)
     }
 }
 
+#ifdef SFT_FIRING_SEQUENCES
+State FiringSequenceHSM::state_sft(const Event& event)
+{
+    switch (event)
+    {
+        case EV_ENTRY:
+        {
+            return HANDLED;
+        }
+
+        case EV_INIT:
+        {
+            return HANDLED;
+        }
+
+        case FIRING_SEQUENCE_ABORT:
+        {
+            EventBroker::getInstance().removeDelayed(nextEventId);
+
+            // Close the igniter immediately
+            // getModule<Actuators>()->stopSparkPlug();
+            getModule<Actuators>()->closeValve(ServosList::IGNITION_FUEL_VALVE);
+            getModule<Actuators>()->closeValve(ServosList::IGNITION_OX_VALVE);
+
+            return transition(&FiringSequenceHSM::state_ready);
+        }
+
+        case EV_EMPTY:
+        {
+            return tranSuper(&FiringSequenceHSM::state_top);
+        }
+
+        case EV_EXIT:
+        {
+            return HANDLED;
+        }
+
+        default:
+        {
+            return UNHANDLED;
+        }
+    }
+}
+
+State FiringSequenceHSM::state_sft_ignition(const Event& event)
+{
+    switch (event)
+    {
+        case EV_ENTRY:
+        {
+            updateAndLogStatus(FiringSequenceState::SFT_IGNITION);
+            return HANDLED;
+        }
+
+        case EV_INIT:
+        {
+            getModule<Actuators>()->openValveWithTime(
+                ServosList::IGNITION_OX_VALVE,
+                activeSftSequence.oxTime.count());
+
+            nextEventId = EventBroker::getInstance().postDelayed(
+                FIRING_SEQUENCE_IGN_FUEL, TOPIC_FIRING_SEQUENCE,
+                Config::FiringSequence::SFT_FUEL_DELAY.count());
+            return HANDLED;
+        }
+
+        case FIRING_SEQUENCE_IGN_FUEL:
+        {
+            getModule<Actuators>()->openValveWithTime(
+                ServosList::IGNITION_FUEL_VALVE,
+                activeSftSequence.fuelTime.count());
+
+            getModule<Actuators>()->startSparkPlugWithTime(
+                Config::FiringSequence::SFT_SPARK_TIME.count());
+
+            nextEventId = EventBroker::getInstance().postDelayed(
+                FIRING_SEQUENCE_SFT_IGNITION_DONE, TOPIC_FIRING_SEQUENCE,
+                (activeSftSequence.oxTime -
+                 Config::FiringSequence::SFT_FUEL_DELAY)
+                    .count());
+            return HANDLED;
+        }
+
+        case FIRING_SEQUENCE_SFT_IGNITION_DONE:
+        {
+            getModule<Actuators>()->closeValve(ServosList::IGNITION_FUEL_VALVE);
+            getModule<Actuators>()->closeValve(ServosList::IGNITION_OX_VALVE);
+
+            if (activeSftSequence.purge)
+                return transition(&FiringSequenceHSM::state_sft_purge);
+
+            return nextSftCycle();
+        }
+
+        case EV_EMPTY:
+        {
+            return tranSuper(&FiringSequenceHSM::state_sft);
+        }
+
+        case EV_EXIT:
+        {
+            return HANDLED;
+        }
+
+        default:
+        {
+            return UNHANDLED;
+        }
+    }
+}
+
+State FiringSequenceHSM::state_sft_purge(const Event& event)
+{
+    switch (event)
+    {
+        case EV_ENTRY:
+        {
+            updateAndLogStatus(FiringSequenceState::SFT_PURGE);
+            return HANDLED;
+        }
+
+        case EV_INIT:
+        {
+            nextEventId = EventBroker::getInstance().postDelayed(
+                FIRING_SEQUENCE_SFT_PURGE_OX, TOPIC_FIRING_SEQUENCE,
+                Config::FiringSequence::SFT_PURGE_DELAY.count());
+            return HANDLED;
+        }
+
+        case FIRING_SEQUENCE_SFT_PURGE_OX:
+        {
+            getModule<Actuators>()->openValveWithTime(
+                ServosList::IGNITION_OX_VALVE,
+                Config::FiringSequence::SFT_PURGE_OX_TIME.count());
+
+            nextEventId = EventBroker::getInstance().postDelayed(
+                FIRING_SEQUENCE_SFT_PURGE_DONE, TOPIC_FIRING_SEQUENCE,
+                (Config::FiringSequence::SFT_PURGE_OX_TIME +
+                 Config::FiringSequence::SFT_PURGE_COOLDOWN)
+                    .count());
+            return HANDLED;
+        }
+
+        case FIRING_SEQUENCE_SFT_PURGE_DONE:
+        {
+            return nextSftCycle();
+        }
+
+        case EV_EMPTY:
+        {
+            return tranSuper(&FiringSequenceHSM::state_sft);
+        }
+
+        case EV_EXIT:
+        {
+            return HANDLED;
+        }
+
+        default:
+        {
+            return UNHANDLED;
+        }
+    }
+}
+
+State FiringSequenceHSM::state_sft_ended(const Event& event)
+{
+    switch (event)
+    {
+        case EV_ENTRY:
+        {
+            updateAndLogStatus(FiringSequenceState::ENDED);
+            return HANDLED;
+        }
+
+        case EV_INIT:
+        {
+            getModule<Actuators>()->stopSparkPlug();
+            getModule<Actuators>()->closeValve(ServosList::IGNITION_FUEL_VALVE);
+            getModule<Actuators>()->closeValve(ServosList::IGNITION_OX_VALVE);
+
+            EventBroker::getInstance().post(EREG_CLOSE, TOPIC_EREG_OX);
+            EventBroker::getInstance().post(EREG_CLOSE, TOPIC_EREG_FUEL);
+            getModule<Actuators>()->closeAllValves();
+            return HANDLED;
+        }
+
+        case EV_EMPTY:
+        {
+            return tranSuper(&FiringSequenceHSM::state_sft);
+        }
+
+        case EV_EXIT:
+        {
+            return HANDLED;
+        }
+
+        default:
+        {
+            return UNHANDLED;
+        }
+    }
+}
+
+State FiringSequenceHSM::nextSftCycle()
+{
+    sftCycle++;
+
+    if (sftCycle < activeSftSequence.cycles)
+        return transition(&FiringSequenceHSM::state_sft_ignition);
+
+    return transition(&FiringSequenceHSM::state_sft_ended);
+}
+
+#endif
+
 void FiringSequenceHSM::updateAndLogStatus(FiringSequenceState state)
 {
     this->state = state;
 
     // printf("FiringSequence state updated to %s\n", to_string(state).c_str());
     FiringSequenceData data = {TimestampTimer::getTimestamp(), state};
+#ifdef SFT_FIRING_SEQUENCES
+    data.sftCycle = sftCycle;
+#endif
+
     sdLogger.log(data);
 }
 

@@ -98,6 +98,13 @@ target_include_directories(rig-v3-entry PRIVATE ${OBSW_INCLUDE_DIRS} ${RIG_V3_VE
 add_dependencies(rig-v3-entry rig-v3-version)
 sbs_target(rig-v3-entry stm32f767zi_rig_v3)
 
+# SFT igniter test sequences
+add_executable(rig-v3-sft-entry src/RIGv3/rig-v3-entry.cpp ${RIG_V3_COMPUTER})
+target_include_directories(rig-v3-sft-entry PRIVATE ${OBSW_INCLUDE_DIRS} ${RIG_V3_VERSION_DIR})
+target_compile_definitions(rig-v3-sft-entry PRIVATE SFT_FIRING_SEQUENCES)
+add_dependencies(rig-v3-sft-entry rig-v3-version)
+sbs_target(rig-v3-sft-entry stm32f767zi_rig_v3)
+
 
 add_executable(rig-v3-adc-test src/RIGv3/rig-v3-adc-test.cpp ${RIG_V3_COMPUTER})    #TODO: add version control?
 target_include_directories(rig-v3-adc-test PRIVATE ${OBSW_INCLUDE_DIRS})

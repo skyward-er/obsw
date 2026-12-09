@@ -43,6 +43,10 @@ enum class FiringSequenceState : uint8_t
     LOW_THROTTLE,
     ENDED,
     INVALID,
+#ifdef SFT_FIRING_SEQUENCES
+    SFT_IGNITION = 11,
+    SFT_PURGE    = 12,
+#endif
 };
 
 inline std::string to_string(FiringSequenceState state)
@@ -69,6 +73,12 @@ inline std::string to_string(FiringSequenceState state)
             return "LOW_THROTTLE";
         case FiringSequenceState::ENDED:
             return "ENDED";
+#ifdef SFT_FIRING_SEQUENCES
+        case FiringSequenceState::SFT_IGNITION:
+            return "SFT_IGNITION";
+        case FiringSequenceState::SFT_PURGE:
+            return "SFT_PURGE";
+#endif
         default:
             return "UNKNOWN";
     }
@@ -78,6 +88,9 @@ struct FiringSequenceData
 {
     uint64_t timestamp;
     FiringSequenceState state;
+#ifdef SFT_FIRING_SEQUENCES
+    uint8_t sftCycle = 0;  ///< Current SFT cycle
+#endif
 
     FiringSequenceData() : timestamp{0}, state{FiringSequenceState::IDLE} {}
 
@@ -85,12 +98,27 @@ struct FiringSequenceData
         : timestamp{timestamp}, state{state}
     {
     }
+#ifdef SFT_FIRING_SEQUENCES
+    FiringSequenceData(uint64_t timestamp, FiringSequenceState state,
+                       uint8_t sftCycle)
+        : timestamp{timestamp}, state{state}, sftCycle{sftCycle}
+    {
+    }
+#endif
 
+#ifdef SFT_FIRING_SEQUENCES
+    static constexpr auto reflect()
+    {
+        return STRUCT_DEF(FiringSequenceData, FIELD_DEF(timestamp) FIELD_DEF(
+                                                  state) FIELD_DEF(sftCycle));
+    }
+#else
     static constexpr auto reflect()
     {
         return STRUCT_DEF(FiringSequenceData,
                           FIELD_DEF(timestamp) FIELD_DEF(state));
     }
+#endif
 };
 
 }  // namespace RIGv3
