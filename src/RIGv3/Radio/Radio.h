@@ -106,7 +106,7 @@ private:
     bool enqueueSystemTm(uint8_t tmId, uint8_t requestId);
     bool enqueueSensorTm(uint8_t tmId, uint8_t requestId);
 
-    void enqueueIgnitionAck(IgnitionNackReason reason);
+    void enqueueIgnitionBtnPressed();
 
     void saveRegistry(const mavlink_message_t& msg);
 

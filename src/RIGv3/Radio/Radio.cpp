@@ -167,17 +167,16 @@ void Radio::enqueueWack(const mavlink_message_t& msg, uint8_t errorId)
     enqueueMessage(wackMsg);
 }
 
-void Radio::enqueueIgnitionAck(IgnitionNackReason reason)
+void Radio::enqueueIgnitionBtnPressed()
 {
     mavlink_message_t msg;
-    mavlink_ignition_ack_tm_t tm{};
+    mavlink_ignition_btn_pressed_tm_t tm{};
 
     tm.timestamp = TimestampTimer::getTimestamp();
-    tm.reason    = static_cast<uint8_t>(reason);
 
-    mavlink_msg_ignition_ack_tm_encode(Config::Radio::MAV_SYSTEM_ID,
-                                       Config::Radio::MAV_DEFAULT_REQUEST_ID,
-                                       &msg, &tm);
+    mavlink_msg_ignition_btn_pressed_tm_encode(
+        Config::Radio::MAV_SYSTEM_ID, Config::Radio::MAV_DEFAULT_REQUEST_ID,
+        &msg, &tm);
     enqueueMessage(msg);
 }
 
@@ -1401,15 +1400,13 @@ void Radio::handleConrigState(const mavlink_message_t& msg)
         if (BUTTON_PRESSED(ignition_btn))
         {
             // The ignition switch was pressed
-            if (getModule<GroundModeManager>()->getState() !=
+            if (getModule<GroundModeManager>()->getState() ==
                 GroundModeManagerState::ARMED)
-                enqueueIgnitionAck(IGNITION_REASON_NOT_ARMED);
-            else
             {
                 EventBroker::getInstance().post(MOTOR_MANUAL_ACTION,
                                                 TOPIC_TARS);
                 EventBroker::getInstance().post(MOTOR_IGNITION, TOPIC_MOTOR);
-                enqueueIgnitionAck(IGNITION_OK);
+                enqueueIgnitionBtnPressed();
             }
             lastManualActuation = currentTime;
         }
@@ -1612,10 +1609,6 @@ void Radio::handleConrigState(const mavlink_message_t& msg)
             getModule<Actuators>()->set3wayValveState(state.prz_3way_switch);
             lastManualActuation = currentTime;
         }
-    }
-    else if (BUTTON_PRESSED(ignition_btn))
-    {
-        enqueueIgnitionAck(IGNITION_REASON_DEBOUNCE);
     }
 
     // Special case for disarming, that can be done bypassing the timeout
