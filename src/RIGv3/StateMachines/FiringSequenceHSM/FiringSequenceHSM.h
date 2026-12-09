@@ -29,6 +29,10 @@
 #include <events/HSM.h>
 #include <logger/Logger.h>
 
+#ifdef SFT_FIRING_SEQUENCES
+#include <RIGv3/Configs/FiringSequenceConfig.h>
+#endif
+
 #include <chrono>
 
 #include "FiringSequenceData.h"
@@ -56,6 +60,16 @@ public:
 
     bool start();
 
+#ifdef SFT_FIRING_SEQUENCES
+    /**
+     * @brief Selects the SFT sequence run at the next ignition.
+     * @return false if the sequence id is invalid or the HSM is not READY.
+     */
+    bool setSftSequence(uint8_t sequence);
+
+    uint8_t getSftSequence();
+#endif
+
 private:
     void checkIgniterPressure();
     void checkPilotFlamePressure();
@@ -69,6 +83,20 @@ private:
     Boardcore::State state_full_throttle(const Boardcore::Event& event);
     Boardcore::State state_low_throttle(const Boardcore::Event& event);
     Boardcore::State state_ended(const Boardcore::Event& event);
+
+#ifdef SFT_FIRING_SEQUENCES
+    Boardcore::State state_sft(const Boardcore::Event& event);
+    Boardcore::State state_sft_ignition(const Boardcore::Event& event);
+    Boardcore::State state_sft_purge(const Boardcore::Event& event);
+    Boardcore::State state_sft_ended(const Boardcore::Event& event);
+
+    Boardcore::State nextSftCycle();
+
+    std::atomic<uint8_t> sftSequence{1};
+    Config::FiringSequence::SftSequence activeSftSequence =
+        Config::FiringSequence::SFT_SEQUENCE_1;
+    uint8_t sftCycle = 0;
+#endif
 
     void updateAndLogStatus(FiringSequenceState state);
 

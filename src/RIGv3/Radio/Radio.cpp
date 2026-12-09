@@ -364,6 +364,25 @@ void Radio::handleMessage(const mavlink_message_t& msg)
             break;
         }
 
+#ifdef SFT_FIRING_SEQUENCES
+        case MAVLINK_MSG_ID_SET_FIRING_SEQUENCE_TC:
+        {
+            uint8_t sequence =
+                mavlink_msg_set_firing_sequence_tc_get_sequence(&msg);
+
+            // The SFT sequences can only be set on the RIG and only from
+            // DISARMED
+            if (getModule<GroundModeManager>()->getState() ==
+                    GroundModeManagerState::DISARMED &&
+                !getModule<MotorStatus>()->connected() &&
+                getModule<FiringSequenceHSM>()->setSftSequence(sequence))
+                enqueueAck(msg);
+            else
+                enqueueNack(msg, 0);
+            break;
+        }
+#endif
+
         case MAVLINK_MSG_ID_GET_VALVE_INFO_TC:
         {
             ServosList valveId = static_cast<ServosList>(
@@ -1017,6 +1036,10 @@ bool Radio::enqueueSystemTm(uint8_t tmId, uint8_t requestId)
             tm.tars3_state  = (uint8_t)getModule<TARS3>()->getLastAction();
             tm.arming_state = getModule<GroundModeManager>()->getState() ==
                               GroundModeManagerState::ARMED;
+#ifdef SFT_FIRING_SEQUENCES
+            tm.firing_sequence =
+                getModule<FiringSequenceHSM>()->getSftSequence();
+#endif
 
             // Can data
             CanHandler::CanStatus canStatus =
@@ -1530,11 +1553,10 @@ void Radio::handleConrigState(const mavlink_message_t& msg)
 
         if (BUTTON_PRESSED(spare_4_btn))
         {
-            // The Fuel Dumping switch was pressed
+            // The Spark plug switch was pressed
             EventBroker::getInstance().post(MOTOR_MANUAL_ACTION, TOPIC_TARS);
-            getModule<Actuators>()->toggleValve(ServosList::FUEL_DUMPING_VALVE);
+            getModule<Actuators>()->toggleSparkPlug();
             lastManualActuation = currentTime;
-            enqueueValveInfoTm(ServosList::FUEL_DUMPING_VALVE);
         }
 
         if (BUTTON_PRESSED(spare_5_btn))
