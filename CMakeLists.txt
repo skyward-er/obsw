@@ -87,10 +87,26 @@ add_custom_target(rig-v3-version
         -DOBSW_DIR=${CMAKE_SOURCE_DIR}
         -DBOARDCORE_DIR=${BOARDCORE_DIR}
         -DMAVLINK_DIR=${MAVLINK_DIR}
+        -DVERSION_NAMESPACE=RIGv3
         -DTEMPLATE=${CMAKE_SOURCE_DIR}/cmake/versionConfig.h.in
         -DOUT_FILE=${RIG_V3_VERSION_HEADER}
         -P ${CMAKE_SOURCE_DIR}/cmake/gen_version.cmake
     BYPRODUCTS ${RIG_V3_VERSION_HEADER}
+    VERBATIM)
+
+set(CONRIG_V2_VERSION_DIR    ${CMAKE_BINARY_DIR}/generated/conrig-v2)
+set(CONRIG_V2_VERSION_HEADER ${CONRIG_V2_VERSION_DIR}/ConRIGv2/Configs/versionConfig.h)
+
+add_custom_target(conrig-v2-version
+    COMMAND ${CMAKE_COMMAND}
+        -DOBSW_DIR=${CMAKE_SOURCE_DIR}
+        -DBOARDCORE_DIR=${BOARDCORE_DIR}
+        -DMAVLINK_DIR=${MAVLINK_DIR}
+        -DVERSION_NAMESPACE=ConRIGv2
+        -DTEMPLATE=${CMAKE_SOURCE_DIR}/cmake/versionConfig.h.in
+        -DOUT_FILE=${CONRIG_V2_VERSION_HEADER}
+        -P ${CMAKE_SOURCE_DIR}/cmake/gen_version.cmake
+    BYPRODUCTS ${CONRIG_V2_VERSION_HEADER}
     VERBATIM)
 
 add_executable(rig-v3-entry src/RIGv3/rig-v3-entry.cpp ${RIG_V3_COMPUTER})
@@ -114,8 +130,10 @@ add_executable(con_rig-entry src/ConRIG/con_rig-entry.cpp ${CON_RIG_COMPUTER})
 target_include_directories(con_rig-entry PRIVATE ${OBSW_INCLUDE_DIRS})
 sbs_target(con_rig-entry stm32f429zi_con_rig)
 
+
 add_executable(conrig-v2-entry src/ConRIGv2/conrig-v2-entry.cpp ${CONRIG_V2_COMPUTER})
-target_include_directories(conrig-v2-entry PRIVATE ${OBSW_INCLUDE_DIRS})
+target_include_directories(conrig-v2-entry PRIVATE ${OBSW_INCLUDE_DIRS} ${CONRIG_V2_VERSION_DIR})
+add_dependencies(conrig-v2-entry conrig-v2-version)
 sbs_target(conrig-v2-entry stm32f767zi_conrig_v2)
 
 add_executable(rovie-groundstation-entry 

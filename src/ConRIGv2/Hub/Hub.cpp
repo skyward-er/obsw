@@ -24,10 +24,14 @@
 
 #include <ConRIGv2/Buses.h>
 #include <ConRIGv2/Configs/HubConfig.h>
+#include <ConRIGv2/Configs/versionConfig.h>
 #include <ConRIGv2/Radio/Radio.h>
 #include <Groundstation/Common/Config/EthernetConfig.h>
 #include <Groundstation/Common/Ports/EthernetUtils.h>
 #include <interfaces-impl/hwmapping.h>
+
+#include "mavlink_lib/hydra/mavlink_msg_ack_tm.h"
+#include "mavlink_lib/hydra/mavlink_msg_conrig_hash_tm.h"
 
 using namespace miosix;
 using namespace Boardcore;
@@ -213,10 +217,43 @@ void Hub::dispatchToPorts(const mavlink_message_t& msg)
         mavDriverEth->enqueueMsg(msg);
 }
 
+void Hub::sendConrigHash(const mavlink_message_t& req)
+{
+    mavlink_message_t outMsg;
+    mavlink_conrig_hash_tm_t tm{};
+    tm.obsw_commit      = Config::Version::OBSW_COMMIT;
+    tm.boardcore_commit = Config::Version::BOARDCORE_COMMIT;
+    tm.mavlink_commit   = Config::Version::MAVLINK_COMMIT;
+
+    mavlink_msg_conrig_hash_tm_encode(Config::Hub::MAV_SYSTEM_ID, req.compid,
+                                      &outMsg, &tm);
+    dispatchToPorts(outMsg);
+
+    mavlink_message_t ackMsg;
+    mavlink_ack_tm_t ack{};
+    ack.recv_msgid = req.msgid;
+
+    mavlink_msg_ack_tm_encode(Config::Hub::MAV_SYSTEM_ID, req.compid, &ackMsg,
+                              &ack);
+    dispatchToPorts(ackMsg);
+}
+
 void Hub::dispatchToRIG(const mavlink_message_t& msg)
 {
     if (msg.sysid == MAV_SYSID_RIG)
         getModule<Radio>()->enqueueMessage(msg);
+
+    if (msg.msgid == MAVLINK_MSG_ID_SYSTEM_TM_REQUEST_TC)
+    {
+        switch (mavlink_msg_system_tm_request_tc_get_tm_id(&msg))
+        {
+            case MAV_HASH_REQUEST_ID:
+            {
+                sendConrigHash(msg);
+                return;
+            }
+        }
+    }
 }
 
 void Hub::printIpConfig(std::ostream& os) const

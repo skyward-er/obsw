@@ -84,5 +84,7 @@ private:
     bool started = false;
 
     Boardcore::PrintLogger logger = Boardcore::Logging::getLogger("Hub");
+
+    void sendConrigHash(const mavlink_message_t& req);
 };
 }  // namespace ConRIGv2

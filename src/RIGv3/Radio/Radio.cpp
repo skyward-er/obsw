@@ -1155,10 +1155,10 @@ bool Radio::enqueueSystemTm(uint8_t tmId, uint8_t requestId)
             return true;
         }
 
-        case MAV_RIG_COMMIT_ID:
+        case MAV_HASH_REQUEST_ID:
         {
             mavlink_message_t msg;
-            mavlink_rig_hash_tm_t tm;
+            mavlink_rig_hash_tm_t tm{};
             tm.obsw_commit      = RIGv3::Config::Version::OBSW_COMMIT;
             tm.boardcore_commit = RIGv3::Config::Version::BOARDCORE_COMMIT;
             tm.mavlink_commit   = RIGv3::Config::Version::MAVLINK_COMMIT;
@@ -1511,10 +1511,13 @@ void Radio::handleConrigState(const mavlink_message_t& msg)
             // EventBroker::getInstance().post(MOTOR_MANUAL_ACTION, TOPIC_TARS);
             // getModule<Actuators>()->toggleDetach();
             // lastManualActuation = currentTime;
-            getModule<Actuators>()->animateValve(ServosList::MAIN_OX_VALVE,
-                                                 0.4f, 20000);
-            getModule<Actuators>()->animateValve(ServosList::MAIN_FUEL_VALVE,
-                                                 0.4f, 20000);
+
+            // The Igniter Fuel switch was pressed
+            EventBroker::getInstance().post(MOTOR_MANUAL_ACTION, TOPIC_TARS);
+            getModule<Actuators>()->toggleValve(
+                ServosList::IGNITION_FUEL_VALVE);
+            lastManualActuation = currentTime;
+            enqueueValveInfoTm(ServosList::IGNITION_FUEL_VALVE);
         }
 
         if (BUTTON_PRESSED(spare_0_btn))
