@@ -98,13 +98,6 @@ struct FiringSequenceData
         : timestamp{timestamp}, state{state}
     {
     }
-#ifdef SFT_FIRING_SEQUENCES
-    FiringSequenceData(uint64_t timestamp, FiringSequenceState state,
-                       uint8_t sftCycle)
-        : timestamp{timestamp}, state{state}, sftCycle{sftCycle}
-    {
-    }
-#endif
 
 #ifdef SFT_FIRING_SEQUENCES
     static constexpr auto reflect()

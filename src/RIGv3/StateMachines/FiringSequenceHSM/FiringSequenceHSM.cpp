@@ -159,6 +159,35 @@ bool FiringSequenceHSM::setSftSequence(uint8_t sequence)
 }
 
 uint8_t FiringSequenceHSM::getSftSequence() { return sftSequence; }
+
+bool FiringSequenceHSM::setSftParameters(
+    uint8_t sequence, const Config::FiringSequence::SftSequence& params)
+{
+    if (state != FiringSequenceState::READY)
+    {
+        LOG_ERR(logger, "SFT parameters can be changed only in READY");
+        return false;
+    }
+
+    if (sequence != 1 && sequence != 2)
+    {
+        LOG_ERR(logger, "Invalid SFT sequence requested");
+        return false;
+    }
+
+    Lock<FastMutex> lock(sftMutex);
+    sftSequences[sequence - 1] = params;
+    LOG_INFO(logger, "SFT sequence {} parameters updated", sequence);
+    return true;
+}
+
+Config::FiringSequence::SftSequence FiringSequenceHSM::getSftParameters(
+    uint8_t sequence)
+{
+    Lock<FastMutex> lock(sftMutex);
+    return sftSequences[sequence == 2 ? 1 : 0];
+}
+
 #endif
 
 void FiringSequenceHSM::checkIgniterPressure()
@@ -261,10 +290,9 @@ State FiringSequenceHSM::state_ready(const Event& event)
             } */
 
 #ifdef SFT_FIRING_SEQUENCES
-            activeSftSequence = sftSequence == 2
-                                    ? Config::FiringSequence::SFT_SEQUENCE_2
-                                    : Config::FiringSequence::SFT_SEQUENCE_1;
-            sftCycle          = 0;
+            activeSftSequence = getSftParameters(sftSequence);
+
+            sftCycle = 0;
             return transition(&FiringSequenceHSM::state_sft_ignition);
 #else
             return transition(&FiringSequenceHSM::state_igniter);
@@ -785,7 +813,7 @@ State FiringSequenceHSM::state_sft(const Event& event)
             EventBroker::getInstance().removeDelayed(nextEventId);
 
             // Close the igniter immediately
-            // getModule<Actuators>()->stopSparkPlug();
+            getModule<Actuators>()->stopSparkPlug();
             getModule<Actuators>()->closeValve(ServosList::IGNITION_FUEL_VALVE);
             getModule<Actuators>()->closeValve(ServosList::IGNITION_OX_VALVE);
 
@@ -827,7 +855,7 @@ State FiringSequenceHSM::state_sft_ignition(const Event& event)
 
             nextEventId = EventBroker::getInstance().postDelayed(
                 FIRING_SEQUENCE_IGN_FUEL, TOPIC_FIRING_SEQUENCE,
-                Config::FiringSequence::SFT_FUEL_DELAY.count());
+                activeSftSequence.fuelDelay.count());
             return HANDLED;
         }
 
@@ -838,12 +866,11 @@ State FiringSequenceHSM::state_sft_ignition(const Event& event)
                 activeSftSequence.fuelTime.count());
 
             getModule<Actuators>()->startSparkPlugWithTime(
-                Config::FiringSequence::SFT_SPARK_TIME.count());
+                activeSftSequence.sparkTime.count());
 
             nextEventId = EventBroker::getInstance().postDelayed(
                 FIRING_SEQUENCE_SFT_IGNITION_DONE, TOPIC_FIRING_SEQUENCE,
-                (activeSftSequence.oxTime -
-                 Config::FiringSequence::SFT_FUEL_DELAY)
+                (activeSftSequence.oxTime - activeSftSequence.fuelDelay)
                     .count());
             return HANDLED;
         }
@@ -890,7 +917,7 @@ State FiringSequenceHSM::state_sft_purge(const Event& event)
         {
             nextEventId = EventBroker::getInstance().postDelayed(
                 FIRING_SEQUENCE_SFT_PURGE_OX, TOPIC_FIRING_SEQUENCE,
-                Config::FiringSequence::SFT_PURGE_DELAY.count());
+                activeSftSequence.purgeDelay.count());
             return HANDLED;
         }
 
@@ -898,12 +925,12 @@ State FiringSequenceHSM::state_sft_purge(const Event& event)
         {
             getModule<Actuators>()->openValveWithTime(
                 ServosList::IGNITION_OX_VALVE,
-                Config::FiringSequence::SFT_PURGE_OX_TIME.count());
+                activeSftSequence.purgeOxTime.count());
 
             nextEventId = EventBroker::getInstance().postDelayed(
                 FIRING_SEQUENCE_SFT_PURGE_DONE, TOPIC_FIRING_SEQUENCE,
-                (Config::FiringSequence::SFT_PURGE_OX_TIME +
-                 Config::FiringSequence::SFT_PURGE_COOLDOWN)
+                (activeSftSequence.purgeOxTime +
+                 activeSftSequence.purgeCooldown)
                     .count());
             return HANDLED;
         }

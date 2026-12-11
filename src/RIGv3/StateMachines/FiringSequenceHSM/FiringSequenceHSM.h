@@ -29,6 +29,8 @@
 #include <events/HSM.h>
 #include <logger/Logger.h>
 
+#include <array>
+
 #ifdef SFT_FIRING_SEQUENCES
 #include <RIGv3/Configs/FiringSequenceConfig.h>
 #endif
@@ -68,6 +70,17 @@ public:
     bool setSftSequence(uint8_t sequence);
 
     uint8_t getSftSequence();
+
+    /**
+     * @brief Sets the parameters of one SFT sequence
+     */
+    bool setSftParameters(uint8_t sequence,
+                          const Config::FiringSequence::SftSequence& params);
+
+    /**
+     * @brief Returns the parameters of one SFT sequence
+     */
+    Config::FiringSequence::SftSequence getSftParameters(uint8_t sequence);
 #endif
 
 private:
@@ -92,9 +105,16 @@ private:
 
     Boardcore::State nextSftCycle();
 
-    std::atomic<uint8_t> sftSequence{1};
+    std::atomic<uint8_t> sftSequence{1};  ///< Selected sequence, RAM only
+
+    miosix::FastMutex sftMutex;  ///< Protects sftSequences
     Config::FiringSequence::SftSequence activeSftSequence =
         Config::FiringSequence::SFT_SEQUENCE_1;
+
+    std::array<Config::FiringSequence::SftSequence, 2> sftSequences{
+        Config::FiringSequence::SFT_SEQUENCE_1,
+        Config::FiringSequence::SFT_SEQUENCE_2};
+
     uint8_t sftCycle = 0;
 #endif
 

@@ -226,11 +226,14 @@ void EregControllerOx::state_pressurizing(const Event& event)
             break;
         }
 
+#ifndef SFT_FIRING_SEQUENCES
+        // During the SFT the eRegs must never leave first pressurization
         case FIRING_SEQUENCE_IGNITER_OK:
         {
             transition(&EregControllerOx::state_pilot_flame);
             break;
         }
+#endif
     }
 }
 

@@ -64,22 +64,24 @@ constexpr float PILOT_FLAME_PRESSURE_THRESHOLD     = 6.0f;  // bar
 constexpr uint8_t PILOT_FLAME_CONFIRMATION_SAMPLES = 15;
 
 #ifdef SFT_FIRING_SEQUENCES
+
 struct SftSequence
 {
-    milliseconds oxTime;    ///< IGN OX opening time
-    milliseconds fuelTime;  ///< IGN FUEL opening time
-    bool purge;      ///< Whether to run the IGN OX purge after each ignition
-    uint8_t cycles;  ///< Number of ignition (and purge) cycles
+    milliseconds oxTime;         ///< IGN OX opening time
+    milliseconds fuelDelay;      ///< Delay between IGN OX and IGN FUEL
+    milliseconds fuelTime;       ///< IGN FUEL opening time
+    milliseconds sparkTime;      ///< Spark plug activation time
+    bool purge;                  ///< Run the IGN OX purge after each ignition
+    milliseconds purgeDelay;     ///< Delay before the IGN OX purge
+    milliseconds purgeOxTime;    ///< IGN OX purge opening time
+    milliseconds purgeCooldown;  ///< Wait after the IGN OX purge
+    uint8_t cycles;              ///< Number of ignition (and purge) cycles
 };
 
-constexpr auto SFT_FUEL_DELAY     = 100ms;
-constexpr auto SFT_SPARK_TIME     = 500ms;
-constexpr auto SFT_PURGE_DELAY    = 3000ms;
-constexpr auto SFT_PURGE_OX_TIME  = 1500ms;
-constexpr auto SFT_PURGE_COOLDOWN = 3000ms;
-
-constexpr SftSequence SFT_SEQUENCE_1{2000ms, 1900ms, false, 1};
-constexpr SftSequence SFT_SEQUENCE_2{1500ms, 1400ms, true, 10};
+constexpr SftSequence SFT_SEQUENCE_1{2000ms, 100ms, 1900ms, 500ms, false,
+                                     0ms,    0ms,   0ms,    1};
+constexpr SftSequence SFT_SEQUENCE_2{1500ms, 100ms,  1400ms, 500ms, true,
+                                     3000ms, 1500ms, 3000ms, 10};
 
 #endif
 
