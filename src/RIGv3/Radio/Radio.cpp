@@ -229,23 +229,25 @@ void Radio::handleMessage(const mavlink_message_t& msg)
                 break;
             }
 
-#ifdef SFT_FIRING_SEQUENCES
-            if (tmId == MAV_SFT_PARAMETERS_ID)
-            {
-                if (enqueueRigSftParameters(msg.compid))
-                    enqueueAck(msg);
-                else
-                    enqueueNack(msg, 0);
-                break;
-            }
-#endif
-
             if (enqueueSystemTm(tmId, msg.compid))
                 enqueueAck(msg);
             else
                 enqueueNack(msg, 0);
             break;
         }
+
+#ifdef SFT_FIRING_SEQUENCES
+        case MAVLINK_MSG_ID_SFT_PARAMETERS_ID_TC:
+        {
+            uint8_t sequenceNumber =
+                mavlink_msg_sft_parameters_id_tc_get_sequence(&msg);
+            if (enqueueRigSftParameters(sequenceNumber, msg.compid))
+                enqueueAck(msg);
+            else
+                enqueueNack(msg, 0);
+            break;
+        }
+#endif
 
         case MAVLINK_MSG_ID_SENSOR_TM_REQUEST_TC:
         {
@@ -413,10 +415,14 @@ void Radio::handleMessage(const mavlink_message_t& msg)
             mavlink_msg_set_sft_parameters_tc_decode(&msg, &tc);
 
             Config::FiringSequence::SftSequence params{
-                milliseconds{tc.ox_time},       milliseconds{tc.fuel_delay},
-                milliseconds{tc.fuel_time},     milliseconds{tc.spark_time},
-                tc.purge != 0,                  milliseconds{tc.purge_delay},
-                milliseconds{tc.purge_ox_time}, milliseconds{tc.purge_cooldown},
+                milliseconds{tc.ox_time},
+                milliseconds{tc.fuel_delay},
+                milliseconds{tc.fuel_time},
+                milliseconds{tc.spark_time},
+                tc.purge != 0,
+                milliseconds{tc.purge_delay},
+                milliseconds{tc.purge_ox_time},
+                milliseconds{tc.purge_cooldown},
                 tc.cycles};
 
             // Same guards as the sequence selection
@@ -846,32 +852,32 @@ bool Radio::enqueueRigFiringParameters(uint8_t requestId)
 }
 
 #ifdef SFT_FIRING_SEQUENCES
-bool Radio::enqueueRigSftParameters(uint8_t requestId)
+bool Radio::enqueueRigSftParameters(uint8_t sequence, uint8_t requestId)
 {
-    for (uint8_t sequence = 1; sequence <= 2; sequence++)
-    {
-        Config::FiringSequence::SftSequence params =
-            getModule<FiringSequenceHSM>()->getSftParameters(sequence);
+    if (sequence != 1 && sequence != 2)
+        return false;
 
-        mavlink_message_t msg;
-        mavlink_sft_parameters_tm_t tm;
+    Config::FiringSequence::SftSequence params =
+        getModule<FiringSequenceHSM>()->getSftParameters(sequence);
 
-        tm.timestamp      = TimestampTimer::getTimestamp();
-        tm.sequence       = sequence;
-        tm.ox_time        = static_cast<uint32_t>(params.oxTime.count());
-        tm.fuel_delay     = static_cast<uint32_t>(params.fuelDelay.count());
-        tm.fuel_time      = static_cast<uint32_t>(params.fuelTime.count());
-        tm.spark_time     = static_cast<uint32_t>(params.sparkTime.count());
-        tm.purge          = params.purge ? 1 : 0;
-        tm.purge_delay    = static_cast<uint32_t>(params.purgeDelay.count());
-        tm.purge_ox_time  = static_cast<uint32_t>(params.purgeOxTime.count());
-        tm.purge_cooldown = static_cast<uint32_t>(params.purgeCooldown.count());
-        tm.cycles         = params.cycles;
+    mavlink_message_t msg;
+    mavlink_sft_parameters_tm_t tm;
 
-        mavlink_msg_sft_parameters_tm_encode(Config::Radio::MAV_SYSTEM_ID,
-                                             requestId, &msg, &tm);
-        enqueueMessage(msg);
-    }
+    tm.timestamp      = TimestampTimer::getTimestamp();
+    tm.sequence       = sequence;
+    tm.ox_time        = static_cast<uint32_t>(params.oxTime.count());
+    tm.fuel_delay     = static_cast<uint32_t>(params.fuelDelay.count());
+    tm.fuel_time      = static_cast<uint32_t>(params.fuelTime.count());
+    tm.spark_time     = static_cast<uint32_t>(params.sparkTime.count());
+    tm.purge          = params.purge ? 1 : 0;
+    tm.purge_delay    = static_cast<uint32_t>(params.purgeDelay.count());
+    tm.purge_ox_time  = static_cast<uint32_t>(params.purgeOxTime.count());
+    tm.purge_cooldown = static_cast<uint32_t>(params.purgeCooldown.count());
+    tm.cycles         = params.cycles;
+
+    mavlink_msg_sft_parameters_tm_encode(Config::Radio::MAV_SYSTEM_ID,
+                                         requestId, &msg, &tm);
+    enqueueMessage(msg);
 
     return true;
 }

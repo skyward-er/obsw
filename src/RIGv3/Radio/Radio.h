@@ -88,7 +88,7 @@ public:
 private:
     bool enqueueRigFiringParameters(uint8_t requestId);
 #ifdef SFT_FIRING_SEQUENCES
-    bool enqueueRigSftParameters(uint8_t requestId);
+    bool enqueueRigSftParameters(uint8_t sequence, uint8_t requestId);
 #endif
     void enqueueAck(const mavlink_message_t& msg);
     void enqueueWack(const mavlink_message_t& msg, uint8_t errorId);
