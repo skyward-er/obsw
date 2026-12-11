@@ -30,6 +30,7 @@
 #include <Groundstation/Common/Ports/EthernetUtils.h>
 #include <interfaces-impl/hwmapping.h>
 
+#include "mavlink_lib/hydra/mavlink.h"
 #include "mavlink_lib/hydra/mavlink_msg_ack_tm.h"
 #include "mavlink_lib/hydra/mavlink_msg_conrig_hash_tm.h"
 
@@ -243,7 +244,8 @@ void Hub::dispatchToRIG(const mavlink_message_t& msg)
     if (msg.sysid == MAV_SYSID_RIG)
         getModule<Radio>()->enqueueMessage(msg);
 
-    if (msg.msgid == MAVLINK_MSG_ID_SYSTEM_TM_REQUEST_TC)
+    if (msg.msgid == MAVLINK_MSG_ID_SYSTEM_TM_REQUEST_TC &&
+        msg.sysid == MAV_SYSID_CONRIG)
     {
         switch (mavlink_msg_system_tm_request_tc_get_tm_id(&msg))
         {
