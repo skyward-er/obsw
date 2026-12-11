@@ -854,7 +854,7 @@ bool Radio::enqueueRigFiringParameters(uint8_t requestId)
 #ifdef SFT_FIRING_SEQUENCES
 bool Radio::enqueueRigSftParameters(uint8_t sequence, uint8_t requestId)
 {
-    if (sequence != 1 && sequence != 2)
+    if (sequence != 1 || sequence != 2)
         return false;
 
     Config::FiringSequence::SftSequence params =
