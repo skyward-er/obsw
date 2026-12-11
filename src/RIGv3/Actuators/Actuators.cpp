@@ -254,12 +254,14 @@ void Actuators::initializeValves()
     manualValveInfos.push_back(MAKE_MANUAL_PCA_SERVO_VALVE(
         PRZ_FUEL, expander1, PCA9685Utils::Channel::CHANNEL_3,
         MOTOR_ENCODER(przFuelValvePosition, getFuelRegPosition)));
-    manualValveInfos.push_back(MAKE_MANUAL_PCA_SERVO_VALVE(
-        MAIN_OX, expander1, PCA9685Utils::Channel::CHANNEL_4,
-        MOTOR_ENCODER(mainOxValvePosition, getMainOxPosition)));
-    manualValveInfos.push_back(MAKE_MANUAL_PCA_SERVO_VALVE(
-        MAIN_FUEL, expander1, PCA9685Utils::Channel::CHANNEL_5,
-        MOTOR_ENCODER(mainFuelValvePosition, getMainFuelPosition)));
+    manualValveInfos.push_back(
+        MAKE_SMALL_MANUAL_PCA_SERVO_VALVE(  // TODO: *** change back to 74kg ***
+            MAIN_OX, expander1, PCA9685Utils::Channel::CHANNEL_4,
+            MOTOR_ENCODER(mainOxValvePosition, getMainOxPosition)));
+    manualValveInfos.push_back(
+        MAKE_SMALL_MANUAL_PCA_SERVO_VALVE(  // TODO: *** change back to 74kg ***
+            MAIN_FUEL, expander1, PCA9685Utils::Channel::CHANNEL_5,
+            MOTOR_ENCODER(mainFuelValvePosition, getMainFuelPosition)));
 
     // The 3-way servo moves directly between its endpoints.
     prz_3wayValveInfo = MAKE_SIMPLE_PCA_SERVO_VALVE(
