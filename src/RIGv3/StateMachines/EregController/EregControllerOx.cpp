@@ -245,9 +245,11 @@ void EregControllerOx::state_pilot_flame(const Event& event)
         {
             updateAndLogStatus(EregState::PILOTFLAME);
 
+#ifndef SFT_FIRING_SEQUENCES
             regulator.changePIDConfig(dischargeConfig);
             regulator.setIntegralContribution(
                 Config::EregOx::PILOT_FLAME_PRECHARGE);
+#endif
             break;
         }
 
