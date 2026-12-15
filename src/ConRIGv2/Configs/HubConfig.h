@@ -37,7 +37,7 @@ constexpr uint8_t MAV_DEFAULT_REQUEST_ID = 0;
 
 constexpr bool ETHERNET_ENABLED = true;
 constexpr bool RANDOM_IP        = false;
-constexpr bool USART2_ENABLED   = true;
+constexpr bool USART2_ENABLED   = false;
 constexpr bool USART4_ENABLED   = true;
 
 }  // namespace Hub
