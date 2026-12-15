@@ -23,6 +23,7 @@
 #pragma once
 
 #include <RIGv3/Actuators/Actuators.h>
+#include <RIGv3/Actuators/ValveSequenceController.h>
 #include <RIGv3/CanHandler/CanHandler.h>
 #include <RIGv3/Configs/GMMConfig.h>
 #include <RIGv3/Expander/GpioExpander.h>
@@ -42,9 +43,9 @@ namespace RIGv3
 {
 
 class GroundModeManager
-    : public Boardcore::InjectableWithDeps<Sensors, Actuators, Registry,
-                                           CanHandler, GpioExpander,
-                                           Common::MotorStatus>,
+    : public Boardcore::InjectableWithDeps<
+          Sensors, Actuators, Registry, CanHandler, GpioExpander,
+          Common::MotorStatus, ValveSequenceController>,
       public Boardcore::HSM<GroundModeManager>
 {
 public:

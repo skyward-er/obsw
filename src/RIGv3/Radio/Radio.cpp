@@ -1118,11 +1118,18 @@ bool Radio::enqueueSystemTm(uint8_t tmId, uint8_t requestId)
                 static_cast<uint8_t>(sensors->getPrz3WayPosition().position);
 
             // Internal states
-            tm.gmm_state    = getModule<GroundModeManager>()->getState();
-            tm.tars1_state  = (uint8_t)getModule<TARS1>()->getLastAction();
-            tm.tars3_state  = (uint8_t)getModule<TARS3>()->getLastAction();
-            tm.arming_state = getModule<GroundModeManager>()->getState() ==
-                              GroundModeManagerState::ARMED;
+            tm.gmm_state   = getModule<GroundModeManager>()->getState();
+            tm.tars1_state = (uint8_t)getModule<TARS1>()->getLastAction();
+            tm.tars3_state = (uint8_t)getModule<TARS3>()->getLastAction();
+
+            // 0: not armed, 1: armed and ready to fire, 2: armed, valves still
+            // closing
+            bool armed = getModule<GroundModeManager>()->getState() ==
+                         GroundModeManagerState::ARMED;
+            tm.arming_state =
+                !armed                                                 ? 0
+                : getModule<ValveSequenceController>()->isClosingAll() ? 2
+                                                                       : 1;
 #ifdef SFT_FIRING_SEQUENCES
             tm.firing_sequence =
                 getModule<FiringSequenceHSM>()->getSftSequence();
@@ -1497,7 +1504,8 @@ void Radio::handleConrigState(const mavlink_message_t& msg)
         {
             // The ignition switch was pressed
             if (getModule<GroundModeManager>()->getState() ==
-                GroundModeManagerState::ARMED)
+                    GroundModeManagerState::ARMED &&
+                !getModule<ValveSequenceController>()->isClosingAll())
             {
                 EventBroker::getInstance().post(MOTOR_MANUAL_ACTION,
                                                 TOPIC_TARS);

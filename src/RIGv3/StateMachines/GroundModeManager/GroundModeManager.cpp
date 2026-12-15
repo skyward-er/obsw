@@ -318,6 +318,11 @@ State GroundModeManager::state_armed(const Event& event)
 
         case MOTOR_IGNITION:
         {
+            if (getModule<ValveSequenceController>()->isClosingAll())
+            {
+                LOG_ERR(logger, "Ignition refused: close-all in progress");
+                return HANDLED;
+            }
 #ifdef SFT_FIRING_SEQUENCES
             // The SFT sequences run only on the RIG, if the motor is detected,
             // immediately stop.

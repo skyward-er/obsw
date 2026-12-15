@@ -68,7 +68,13 @@ void ValveSequenceController::handleEvent(const Event& ev)
 
         case CLOSE_ALL_VALVES:
         {
+            if (pendingCloseAll > 1)
+            {
+                pendingCloseAll--;
+                break;
+            }
             closeValves();
+            pendingCloseAll--;
             break;
         }
 
@@ -354,6 +360,8 @@ void ValveSequenceController::postEvent(const Event& ev)
         abortCv.broadcast();
         return;
     }
+    else if (ev == CLOSE_ALL_VALVES)
+        pendingCloseAll++;
 
     EventHandler::postEvent(ev);
 }
@@ -447,6 +455,11 @@ void ValveSequenceController::fullStepValve(ServosList valve)
         getModule<Actuators>()->moveValve(valve, i * 0.05f);
         waitOrAbort(500);
     }
+}
+
+bool ValveSequenceController::isClosingAll() const
+{
+    return pendingCloseAll > 0;
 }
 
 bool ValveSequenceController::requestAsyncWiggleCheck(ServosList servo,

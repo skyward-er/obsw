@@ -55,6 +55,7 @@ public:
     void requestAsyncAutomaticWiggle(uint8_t requestId);
     bool requestAsyncWiggleCheck(ServosList servo, uint8_t requestId);
     void fullStepValve(ServosList valve);
+    bool isClosingAll() const;
 
 private:
     void handleEvent(const Boardcore::Event& ev) override;
@@ -107,6 +108,8 @@ private:
     uint8_t lastRequestId        = Config::Radio::MAV_DEFAULT_REQUEST_ID;
 
     std::atomic<bool> wiggleCheckRunning{false};
+
+    std::atomic<uint8_t> pendingCloseAll{0};
 
     miosix::FastMutex abortMutex;
     miosix::ConditionVariable abortCv;
