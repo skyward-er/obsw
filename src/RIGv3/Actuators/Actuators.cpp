@@ -709,9 +709,9 @@ SignaledDeadlineTask::TimePoint Actuators::nextTaskDeadline()
 
 void Actuators::task()
 {
-    auto currentTime = Clock::now();
-
     Lock<FastMutex> lock(infosMutex);
+
+    auto currentTime = Clock::now();
     for (size_t idx = 0; idx < valveInfos.size(); idx++)
     {
         auto& info = valveInfos[idx];
@@ -720,13 +720,13 @@ void Actuators::task()
             // Backstep the servo a little to avoid strain
             info.backstep();
         }
-        else if (!info.isValveOpen() && currentTime <= info.closeTs)
+        else if (!info.isValveOpen() && currentTime < info.closeTs)
         {
             // Open the valve only if it's not already open
             info.openValve();
             logValveMovement(idx, info.valve->currentPosition);
         }
-        else if (info.closeTs != noActionNeeded && currentTime > info.closeTs)
+        else if (info.closeTs != noActionNeeded && currentTime >= info.closeTs)
         {
             // Close the valve only if it's not already closed
             info.closeValve();
@@ -749,14 +749,14 @@ void Actuators::task()
             logValveMovement(valveInfos.size() + idx,
                              info.valve->currentPosition);
         }
-        else if (!info.isValveOpen() && currentTime <= info.closeTs)
+        else if (!info.isValveOpen() && currentTime < info.closeTs)
         {
             // Open the valve only if it's not already open
             info.openValve();
             logValveMovement(valveInfos.size() + idx,
                              info.valve->currentPosition);
         }
-        else if (info.closeTs != noActionNeeded && currentTime > info.closeTs)
+        else if (info.closeTs != noActionNeeded && currentTime >= info.closeTs)
         {
             // Close the valve only if it's not already closed
             info.closeValve();

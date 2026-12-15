@@ -849,14 +849,35 @@ State FiringSequenceHSM::state_sft_ignition(const Event& event)
 
         case EV_INIT:
         {
-            getModule<Actuators>()->openValveWithTime(
-                ServosList::IGNITION_OX_VALVE,
-                activeSftSequence.oxTime.count());
+            if (activeSftSequence.fuelDelay == milliseconds{0})
+            {
+                getModule<Actuators>()->openValveWithTime(
+                    ServosList::IGNITION_OX_VALVE,
+                    activeSftSequence.oxTime.count());
 
-            nextEventId = EventBroker::getInstance().postDelayed(
-                FIRING_SEQUENCE_IGN_FUEL, TOPIC_FIRING_SEQUENCE,
-                activeSftSequence.fuelDelay.count());
-            return HANDLED;
+                getModule<Actuators>()->openValveWithTime(
+                    ServosList::IGNITION_FUEL_VALVE,
+                    activeSftSequence.fuelTime.count());
+
+                getModule<Actuators>()->startSparkPlugWithTime(
+                    activeSftSequence.sparkTime.count());
+
+                nextEventId = EventBroker::getInstance().postDelayed(
+                    FIRING_SEQUENCE_SFT_IGNITION_DONE, TOPIC_FIRING_SEQUENCE,
+                    activeSftSequence.oxTime.count());
+                return HANDLED;
+            }
+            else
+            {
+                getModule<Actuators>()->openValveWithTime(
+                    ServosList::IGNITION_OX_VALVE,
+                    activeSftSequence.oxTime.count());
+
+                nextEventId = EventBroker::getInstance().postDelayed(
+                    FIRING_SEQUENCE_IGN_FUEL, TOPIC_FIRING_SEQUENCE,
+                    activeSftSequence.fuelDelay.count());
+                return HANDLED;
+            }
         }
 
         case FIRING_SEQUENCE_IGN_FUEL:
