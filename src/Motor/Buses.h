@@ -22,8 +22,10 @@
 
 #pragma once
 
+#include <drivers/i2c/I2C.h>
 #include <drivers/spi/SPIBus.h>
 #include <drivers/usart/USART.h>
+#include <interfaces-impl/hwmapping.h>
 #include <utils/DependencyManager/DependencyManager.h>
 
 namespace Motor
@@ -36,12 +38,15 @@ public:
 
     Boardcore::SPIBus& getADC1() { return spi3; }
     Boardcore::SPIBus& getADC2() { return spi4; }
+    Boardcore::I2C& getLevelSensor() { return i2c1; }
 
     Boardcore::USART& getHILUart() { return usart4; }
 
 private:
     Boardcore::SPIBus spi3{SPI3};
     Boardcore::SPIBus spi4{SPI4};
+    Boardcore::I2C i2c1{I2C1, miosix::interfaces::i2c1::scl::getPin(),
+                        miosix::interfaces::i2c1::sda::getPin()};
 
     Boardcore::USART usart4{UART4, 230400, 1024};
 };

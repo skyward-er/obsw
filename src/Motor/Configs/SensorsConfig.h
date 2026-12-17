@@ -143,6 +143,12 @@ constexpr auto RATE    = 10_hz;
 constexpr bool ENABLED = true;
 }  // namespace InternalADC
 
+namespace SensorLevel
+{
+constexpr bool ENABLED = true;
+constexpr auto RATE    = 10_hz;
+}  // namespace SensorLevel
+
 }  // namespace Sensors
 
 }  // namespace Config

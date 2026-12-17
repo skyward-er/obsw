@@ -64,6 +64,9 @@ bool Sensors::start()
     if (Config::Sensors::InternalADC::ENABLED)
         internalAdcInit();
 
+    if (Config::Sensors::SensorLevel::ENABLED)
+        levelSensorInit();
+
     if (!postSensorCreationHook())
     {
         LOG_ERR(logger, "Failed to call postSensorCreationHook");
@@ -257,6 +260,11 @@ ServoPositionData Sensors::getDumpingFuelPosition()
 {
     return dumpingFuelPosition ? dumpingFuelPosition->getLastSample()
                                : ServoPositionData{};
+}
+
+CapacityData Sensors::getLevelSensorCapacity()
+{
+    return levelSensor ? levelSensor->getLastSample() : CapacityData{};
 }
 
 VoltageData Sensors::getBatteryVoltage()
@@ -780,6 +788,25 @@ void Sensors::dumpingFuelPositionCallback()
     sdLogger.log(DumpingFuelPositionData{getDumpingFuelPosition()});
 }
 
+void Sensors::levelSensorInit()
+{
+    std::array<FDC2214RGHR::ChannelConfig, 4> channelConfig{};
+    levelSensor = std::make_unique<FDC2214RGHR>(
+        getModule<Buses>()->getLevelSensor(),
+        I2CDriver::I2CSlaveConfig{0x2A, I2CDriver::Addressing::BIT7,
+                                  I2CDriver::Speed::STANDARD, true},
+        channelConfig, true);
+}
+
+void Sensors::levelSensorCallback()
+{
+    auto lettura = getLevelSensorCapacity();
+    sdLogger.log(CapacityData{lettura});
+    if (lettura.error)
+        std::cout << "ERRORE: ";
+    std::cout << "LEVEL SENSOR: " << lettura.capacityChannel[2] << std::endl;
+}
+
 bool Sensors::sensorManagerInit()
 {
     SensorManager::SensorMap_t map;
@@ -903,6 +930,14 @@ bool Sensors::sensorManagerInit()
         SensorInfo info{"DumpingFuelPosition", Config::Sensors::ADC_2::RATE,
                         [this]() { dumpingFuelPositionCallback(); }};
         map.emplace(std::make_pair(dumpingFuelPosition.get(), info));
+    }
+
+    if (levelSensor)
+    {
+        SensorInfo info{"LevelSensorCapacity",
+                        Config::Sensors::SensorLevel::RATE,
+                        [this]() { levelSensorCallback(); }};
+        map.emplace(std::make_pair(levelSensor.get(), info));
     }
 
     manager = std::make_unique<SensorManager>(map, &getSensorsScheduler());

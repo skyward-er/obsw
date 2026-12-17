@@ -28,6 +28,7 @@
 #include <drivers/adc/InternalADC.h>
 #include <scheduler/TaskScheduler.h>
 #include <sensors/ADS131M08/ADS131M08.h>
+#include <sensors/FDC2214RGHR/FDC2214RGHR.h>
 #include <sensors/SensorManager.h>
 #include <sensors/analog/AnalogEncoder.h>
 #include <sensors/analog/TrafagPressureSensor.h>
@@ -76,6 +77,8 @@ public:
     Boardcore::ServoPositionData getVentingFuelPosition();
     Boardcore::ServoPositionData getDumpingFuelPosition();
 
+    Boardcore::CapacityData getLevelSensorCapacity();
+
     std::vector<Boardcore::SensorInfo> getSensorInfos();
 
 protected:
@@ -103,6 +106,8 @@ protected:
     std::unique_ptr<Boardcore::AnalogEncoder> ventingOxPosition;
     std::unique_ptr<Boardcore::AnalogEncoder> ventingFuelPosition;
     std::unique_ptr<Boardcore::AnalogEncoder> dumpingFuelPosition;
+
+    std::unique_ptr<Boardcore::FDC2214RGHR> levelSensor;
 
     std::unique_ptr<Boardcore::SensorManager> manager;
 
@@ -157,6 +162,9 @@ private:
 
     void dumpingFuelPositionInit();
     void dumpingFuelPositionCallback();
+
+    void levelSensorInit();
+    void levelSensorCallback();
 
     bool sensorManagerInit();
 
