@@ -802,9 +802,12 @@ void Sensors::levelSensorCallback()
 {
     auto lettura = getLevelSensorCapacity();
     sdLogger.log(CapacityData{lettura});
-    if (lettura.error)
-        std::cout << "ERRORE: ";
     std::cout << "LEVEL SENSOR: " << lettura.capacityChannel[2] << std::endl;
+    if (lettura.error)
+    {
+        std::cout << "(ERRORE)";
+        levelSensor->autocalibration(2);
+    }
 }
 
 bool Sensors::sensorManagerInit()
