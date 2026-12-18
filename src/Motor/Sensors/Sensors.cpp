@@ -26,6 +26,7 @@
 #include <Motor/Buses.h>
 #include <Motor/Configs/SensorsConfig.h>
 #include <Motor/Sensors/SensorsData.h>
+#include <drivers/timer/TimestampTimer.h>
 #include <interfaces-impl/hwmapping.h>
 
 #include <chrono>
@@ -805,8 +806,11 @@ void Sensors::levelSensorCallback()
     std::cout << "LEVEL SENSOR: " << lettura.capacityChannel[2] << std::endl;
     if (lettura.error)
     {
-        std::cout << "(ERRORE)";
-        levelSensor->autocalibration(2);
+        bool success = levelSensor->autocalibration(2);
+        uint16_t idrive =
+            levelSensor->channelConfig[2].DriveCurrentConfig >> 11;
+        sdLogger.log(LevelSensorCalibrationData{TimestampTimer::getTimestamp(),
+                                                idrive, success});
     }
 }
 
