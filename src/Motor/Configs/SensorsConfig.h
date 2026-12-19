@@ -146,7 +146,7 @@ constexpr bool ENABLED = true;
 namespace SensorLevel
 {
 constexpr bool ENABLED = true;
-constexpr auto RATE    = 1_hz;
+constexpr auto RATE    = 10_hz;
 }  // namespace SensorLevel
 
 }  // namespace Sensors
