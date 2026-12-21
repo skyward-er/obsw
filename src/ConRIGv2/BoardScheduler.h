@@ -24,6 +24,7 @@
 
 #include <scheduler/TaskScheduler.h>
 #include <utils/DependencyManager/DependencyManager.h>
+#include <logger/Logger.h>
 
 namespace ConRIGv2
 {
@@ -80,6 +81,25 @@ public:
         if (!medium.start())
         {
             LOG_ERR(logger, "Medium priority scheduler failed to start");
+            return false;
+        }
+        
+        auto statsTask = medium.addTask( // add a task
+        [this]()
+        {
+            for(const Boardcore::TaskStatsResult& stats : medium.getTaskStats()) //passes the reference to stats
+            {
+                Boardcore::Logger::getInstance().log(stats);  // gives the stat to the logger
+            }
+            for(const Boardcore::TaskStatsResult& stats : high.getTaskStats()) 
+            {
+                Boardcore::Logger::getInstance().log(stats);
+        },
+        5000); // takes startistics every 5000ms
+
+        if (statsTask==0) // if it fails i return a message error
+        {
+            LOG_ERR(logger, "Failed to add statistics task");
             return false;
         }
 
