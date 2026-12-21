@@ -25,6 +25,7 @@
 #include <diagnostic/PrintLogger.h>
 #include <scheduler/TaskScheduler.h>
 #include <utils/DependencyManager/DependencyManager.h>
+#include <logger/Logger.h>
 
 namespace Motor
 {
