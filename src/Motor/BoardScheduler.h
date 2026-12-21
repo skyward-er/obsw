@@ -108,6 +108,28 @@ public:
             LOG_ERR(logger, "High priority scheduler failed to start");
             return false;
         }
+        
+
+        auto statsTask = medium.addTask( // add a task
+        [this]()
+        {
+            for(const Boardcore::TaskStatsResult& stats : medium.getTaskStats()) //passes the reference to stats
+            {
+                Boardcore::Logger::getInstance().log(stats);  // gives the stat to the logger
+            }
+            for(const Boardcore::TaskStatsResult& stats : high.getTaskStats()) //passes the reference to stats
+            {
+                Boardcore::Logger::getInstance().log(stats);  // gives the stat to the logger
+            }
+        },
+        5000); // takes startistics every 5000ms
+
+        if (statsTask==0) // if it fails i return a message error
+        {
+            LOG_ERR(logger, "Failed to add statistics task");
+            return false;
+        }
+        
 
         if (!medium.start())
         {
