@@ -25,6 +25,7 @@
 #include <diagnostic/PrintLogger.h>
 #include <scheduler/TaskScheduler.h>
 #include <utils/DependencyManager/DependencyManager.h>
+#include <logger/Logger.h>
 
 namespace RIGv3
 {
@@ -120,6 +121,29 @@ public:
             return false;
         }
 
+        auto statsTask = medium.addTask( // add a task
+        [this]()
+        {
+            for(const Boardcore::TaskStatsResult& stats : medium.getTaskStats()) //passes the reference to stats
+            {
+                Boardcore::Logger::getInstance().log(stats);  // gives the stat to the logger
+            }
+            for(const Boardcore::TaskStatsResult& stats : high.getTaskStats()) 
+            {
+                Boardcore::Logger::getInstance().log(stats);  
+            }
+            for(const Boardcore::TaskStatsResult& stats : low.getTaskStats())
+            {
+                Boardcore::Logger::getInstance().log(stats);
+            }
+        },
+        5000);
+
+        if (statsTask==0) // if it fails i return a message error
+        {
+            LOG_ERR(logger, "Failed to add statistics task");
+            return false;
+        }
         if (!medium.start())
         {
             LOG_ERR(logger, "Medium priority scheduler failed to start");
