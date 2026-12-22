@@ -25,6 +25,7 @@
 #include <Main/Configs/SchedulerConfig.h>
 #include <scheduler/TaskScheduler.h>
 #include <utils/DependencyManager/DependencyManager.h>
+#include <logger/Logger.h>
 
 namespace Main
 {
@@ -95,6 +96,49 @@ public:
             return false;
         }
 
+        /* Use others scheduler because it has MEDIUM priority, like on other boards.
+        Log statistics for MEDIUM and HIGH priority schedulers,
+        like on the other boards.*/
+        auto statsTask = others.addTask( 
+        [this]()
+        {
+            for(const Boardcore::TaskStatsResult& stats : others.getTaskStats()) //passes the reference to stats
+            {
+                Boardcore::Logger::getInstance().log(stats);  // gives the stat to the logger
+            }
+            for(const Boardcore::TaskStatsResult& stats : nas.getTaskStats()) 
+            {
+                Boardcore::Logger::getInstance().log(stats);  
+            }
+            for(const Boardcore::TaskStatsResult& stats : sda.getTaskStats())
+            {
+                Boardcore::Logger::getInstance().log(stats);
+            }
+            for(const Boardcore::TaskStatsResult& stats : abk.getTaskStats())
+            {
+                Boardcore::Logger::getInstance().log(stats);
+            }
+            for(const Boardcore::TaskStatsResult& stats : wing.getTaskStats())
+            {
+                Boardcore::Logger::getInstance().log(stats);
+            }
+            for(const Boardcore::TaskStatsResult& stats : zvk.getTaskStats())
+            {
+                Boardcore::Logger::getInstance().log(stats);
+            }
+            for(const Boardcore::TaskStatsResult& stats : catse.getTaskStats())
+            {
+                Boardcore::Logger::getInstance().log(stats);
+            }
+        },
+        5000);
+
+        if (statsTask==0) // if it fails i return a message error
+        {
+            LOG_ERR(logger, "Failed to add statistics task");
+            return false;
+        }
+        
         if (!others.start())
         {
             LOG_ERR(logger, "Failed to start others scheduler");
